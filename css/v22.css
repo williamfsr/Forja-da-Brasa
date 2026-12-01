@@ -1,0 +1,55 @@
+/* =====================================================================
+   v22 — HUD embaixo (retrato + barras, como BG3), ícones gravados, seta-guia, fim do roxo genérico.
+   ===================================================================== */
+body.metal { --mono: Georgia, 'Palatino Linotype', 'Book Antiqua', 'Noto Serif', serif; --sans: Georgia, 'Palatino Linotype', 'Noto Serif', serif; --fundo: #141312; --fundo2: #1c1a18; --fundo3: #262320; }
+body.metal button { font-family: var(--m-serif); }
+.ico { width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ico .f { fill: currentColor; stroke-width: 1; }
+body.metal .chip .ico { margin-right: 3px; color: var(--m-acento); filter: drop-shadow(0 1px 0 #000); }
+
+/* ---------- HUD inferior esquerdo ---------- */
+body.metal #hud { top: auto; right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: calc(172px + env(safe-area-inset-bottom)); width: min(300px, calc(100vw - 16px)); display: flex; gap: 8px; align-items: stretch;
+  padding: 6px 8px 6px 6px; border-width: 10px; border-image-width: 12px; border-image-slice: 22; border-image-source: var(--m-moldura);
+  background: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.5)), var(--m-placa); box-shadow: 0 6px 16px rgba(0,0,0,.55); opacity: .93; font-size: 11px; line-height: 1.15; }
+body.metal #hud .hd-ret { position: relative; flex: none; width: 52px; height: 58px; border: 1px solid #000; box-shadow: 0 0 0 2px var(--m-medio), 0 0 0 3px #000, inset 0 0 10px rgba(0,0,0,.7); border-radius: 26px 26px 6px 6px; overflow: hidden; background: #0c0b0a; }
+body.metal #hud .hd-ret img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
+body.metal #hud .hd-ret .nv { position: absolute; left: 50%; bottom: -1px; transform: translateX(-50%); min-width: 20px; padding: 0 4px; font-size: 11px; line-height: 15px; text-align: center; }
+body.metal #hud .hd-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+body.metal #hud .hd-nome { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
+body.metal #hud .hd-nome b { font-family: var(--m-serif); color: var(--m-titulo); font-size: 12.5px; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #000; }
+body.metal #hud .hd-nome small { color: var(--m-suave); font-size: 10px; font-variant: small-caps; letter-spacing: .05em; }
+body.metal #hud .barra { width: 100%; flex: none; }
+body.metal #hud .barra.hp { height: 13px; } body.metal #hud .barra.xp { height: 8px; } body.metal #hud .barra.xp span { font-size: 7.5px; line-height: 8px; }
+body.metal #hud .barra span { font-family: var(--m-serif); font-variant-numeric: tabular-nums; color: #f4ece0; text-shadow: 0 1px 1px #000, 0 0 3px #000; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+body.metal #hud .barra span .ico { width: 9px; height: 9px; color: #e8b0a0; }
+body.metal #hud .hd-chips { display: flex; flex-wrap: wrap; gap: 3px; }
+body.metal #hud .chip { display: inline-flex; align-items: center; padding: 1px 4px; font-size: 10px; line-height: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.metal #hud .mini { display: inline-flex; gap: 1px; } body.metal #hud .mini b { width: 3px; height: 8px; background: #2a2622; border: 0; box-shadow: none; }
+body.metal #hud .mini.inercia b.on { background: linear-gradient(#8a909a, #3e434c); } body.metal #hud .mini.moral b.on { background: linear-gradient(#e0b860, #8a6a20); }
+@media (orientation: landscape) and (max-height: 560px) { body.metal #hud { bottom: calc(146px + env(safe-area-inset-bottom)); width: 270px; } }
+@media (hover: hover) and (pointer: fine) { body.metal #hud { bottom: calc(14px + env(safe-area-inset-bottom)); } }
+body.metal #toast { top: calc(12px + env(safe-area-inset-top)); }
+
+/* ---------- abas do menu com ícones gravados ---------- */
+body.metal .pp-marca .em, body.metal .dr-marca .em { display: inline-flex; filter: drop-shadow(0 1px 0 rgba(0,0,0,.9)); }
+body.metal .pp-marca .em .ico { width: 22px; height: 22px; color: var(--m-titulo); stroke-width: 1.6; }
+body.metal .pp-marca.sel .em .ico { color: #15110d; filter: drop-shadow(0 1px 0 rgba(255,255,255,.35)); }
+body.metal .pp-marca .lb { font-family: var(--m-serif); font-variant: small-caps; letter-spacing: .04em; }
+
+/* ---------- seta-guia ---------- */
+#seta-missao { position: absolute; left: 0; top: 0; z-index: 6; width: 40px; height: 40px; pointer-events: none; opacity: 0; transition: opacity .5s; will-change: transform; }
+#seta-missao.vis { opacity: .5; } #seta-missao.vis.sec { opacity: .36; }
+#seta-missao svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+#seta-missao.sec svg path:first-child { fill: #c8d6e4; }
+#seta-missao .sm-dist { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -6px); font: 700 9px Georgia, serif; color: #f2e6d0; text-shadow: 0 1px 2px #000; }
+@media (prefers-reduced-motion: reduce) { #seta-missao { transition: none; } }
+
+/* ---------- textos não estouram ---------- */
+body.metal .chip, body.metal .tag, body.metal .btn { overflow-wrap: anywhere; }
+body.metal .btn { line-height: 1.25; }
+body.metal .card h4, body.metal .qd-tit b { overflow-wrap: anywhere; hyphens: auto; }
+
+/* emojis com cor contida (metal, couro, pergaminho), sem brilho de aplicativo */
+body.metal .emo { filter: grayscale(.55) sepia(.35) saturate(1.1) brightness(.92) contrast(1.05) drop-shadow(0 1px 0 rgba(0,0,0,.8)); font-style: normal; }
+body.metal .btn.pri .emo, body.metal .btn.ok .emo, body.metal .btn.ruim .emo { filter: grayscale(.3) sepia(.2) drop-shadow(0 1px 0 rgba(0,0,0,.8)); }
+body.metal.em-batalha #hud, .em-batalha #hud, body.metal.em-batalha #seta-missao { display: none !important; }

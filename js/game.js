@@ -1,9 +1,12 @@
 // Motor do jogo 2D em 32 bits: vila, Vale, masmorras procedurais e batalhas táticas por turnos sobre o próprio mapa.
 import { Dados } from './dados.js';
+const LW = (i) => i.__lw || i.width, LH = (i) => i.__lh || i.height;
 import { rolar } from './srd.js';
 import { CLASSES, ITENS, MONSTROS } from './srd.js';
 import { CAPITULOS, NPCS } from './story.js';
 import * as St from './store.js';
+import * as Crt from './crt.js';
+import * as C3 from './cena3d.js';
 import { nReliquias, ativas as questsAtivas, progressoQuest } from './campanha.js';
 import * as R from './rules.js';
 import * as Tt from './tatico.js';
@@ -22,6 +25,8 @@ import { conversar, visitaPendente, visitaDoRei, sonho, dadiva, teo } from './co
 import { QLUG } from './historia2.js';
 import { LUG } from './mundo.js';
 import { apPadrao } from './cosmeticos.js';
+import * as Rc from './recrutas.js';
+import * as Hm from './hudmetal.js';
 import { criarGrupo, tamanhoGrupo, comPerfil } from './encontros.js';
 import { texto } from './gfx.js';
 import { passoVida, ambiente, Vida, vidaAtual } from './vida.js';
@@ -30,6 +35,7 @@ import * as Clima from './clima.js';
 import { FESTA_LISTA, festaVerificar, festaAtiva, introPendente, introFesta, festaNpcs, conversarFesta, desenharFesta, confete } from './festa.js';
 import { safiraNaVila, posSafira, conversarSafira, instalar as instalarSafira } from './safira.js';
 import { parceiro } from './romance.js';
+import { Joy, dir8, instalar as instalarAnalog } from './analogico.js';
 
 const TS = Rn.TS;
 const DIRV = { cima: [0, -1], baixo: [0, 1], esq: [-1, 0], dir: [1, 0] };
@@ -52,7 +58,7 @@ const flut = []; // textos flutuantes de exploração
 export function iniciarJogo(cv) {
   canvas = cv; Rn.iniciarVista(canvas); instalarEntrada();
   trocarMapaSemFade('vila', null); G.modo = 'titulo'; requestAnimationFrame(loop);
-  const salvar = () => { try { salvarRun(); if (St.S) St.salvar(); } catch (e) { /* ignorado */ } };
+  const salvar = () => { try { salvarRun(); if (St.S) St.salvar(); } catch (e) { /* ignorado */ } }; window.__salvarAgora = salvar;
   window.addEventListener('pagehide', salvar); document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); else G.verificarDia(); });
   setInterval(() => G.verificarDia(), 30000);
 }
@@ -75,7 +81,9 @@ G.viajar = async (id) => {
 G.NOME_PAINEL = NOME_PAINEL; G.dadiva = () => dadiva(G); G.teo = () => teo(G); G.sonho = () => sonho(G);
 G.retratoDe = (id) => { const pf = NPC_PERFIL[id]; return pf ? retrato(pf.ap, { nivel: 6, capaC: '#8a2a1a', capaC2: '#5a1a10', ...pf.vis }, 4) : null; };
 instalarSafira(G);
-G.retratoNhor = () => { const ap = Object.assign(apPadrao('paladino', 'humano'), { pele: '#d8d0e0', cabeloCor: '#d9d9de', cabelo: 3, olhosCor: '#9aa8b8', marca: 6, roupa1: '#2a2a38', roupa2: '#14141c', sobr: 3, boca: 2, arm1: '#2a2a38', arm2: '#8a8aa0', elmo: false, capa: 2 }); return retrato(ap, { cls: 'paladino', cat: 'pesada', ornam: 5, nivel: 20, capaC: '#3a3a4a', capaC2: '#14141c' }, 4); };
+G.retratoNhor = () => { const ap = Object.assign(apPadrao('paladino', 'humano'), { pele: '#d8d0e0', cabeloCor: '#d9d9de', cabelo: 3, barba: 2, barbaCor: '#c8c8cc', olhosCor: '#9aa8b8', marca: 6, roupa1: '#2a2a38', roupa2: '#14141c', sobr: 3, boca: 2, arm1: '#2a2a38', arm2: '#8a8aa0', elmo: false, capa: 2 }); return retrato(ap, { cls: 'paladino', cat: 'pesada', ornam: 5, nivel: 20, capaC: '#3a3a4a', capaC2: '#14141c' }, 4); };
+// v21: o Rei é pálido demais para ter cor — retrato dessaturado, frio e de olhos fundos
+const _retNhor = G.retratoNhor; let _nhorC = null; G.retratoNhor = () => { if (_nhorC) return _nhorC; const r = _retNhor(); if (!r) return r; const c = document.createElement('canvas'); c.width = r.width; c.height = r.height; const x = c.getContext('2d'); x.filter = 'grayscale(.9) contrast(1.35) brightness(.78)'; x.drawImage(r, 0, 0); x.filter = 'none'; x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(70,90,120,.28)'; x.fillRect(0, 0, c.width, c.height); const g = x.createLinearGradient(0, c.height * 0.2, 0, c.height); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return (_nhorC = c); };
 G.visitados = () => ((S().mundo ||= { visitados: {} }).visitados);
 
 // ---------- entrada ----------
@@ -100,6 +108,7 @@ function instalarEntrada() {
     el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta); el.addEventListener('lostpointercapture', () => { up(); el.classList.remove('ativo'); });
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   };
+  instalarAnalog();
   document.querySelectorAll('[data-dir]').forEach((el) => { const d = el.dataset.dir; bind(el, () => { if (G.ui.dialogoAberto() && (d === 'cima' || d === 'baixo')) { G.ui.dialogoNavegar(d); return; } if (!pilha.includes(d)) pilha.push(d); }, () => { const i = pilha.indexOf(d); if (i >= 0) pilha.splice(i, 1); }); });
   const A = document.getElementById('btn-a'), B = document.getElementById('btn-b'), M = document.getElementById('btn-menu');
   if (A) bind(A, () => { if (!G.ui.modalAberto() || G.ui.dialogoAberto()) pedidoA = true; }, () => {});
@@ -113,10 +122,21 @@ function instalarEntrada() {
 }
 
 // ---------- laço principal ----------
+let crtAplicado = -1;
+// luzes do quadro para o relevo (normal map automático no WebGL)
+function infoRelevo() {
+  const E = Luz.E; const V = Rn.VW; const sol = E.ext && E.noite < 0.6 ? [E.dx || 0, E.dy || 0.6, Math.min(1, E.forca) * 0.85] : [0, 0, 0];
+  const ls = (Luz.luzesAtuais() || []).filter((L) => L.x > -L.r && L.y > -L.r && L.x < V.w + L.r && L.y < V.h + L.r).sort((a, b) => b.a * b.r - a.a * a.r).slice(0, 8).map((L) => ({ u: L.x / V.w, v: L.y / V.h, r: L.r / V.h, a: Math.min(1, (L.a || 0.8)) * (E.ext && E.noite < 0.4 ? 0.5 : 1) }));
+  return { sol, luzes: ls, molhado: Math.min(1, (Clima.Clima.cur.chuva || 0) * 1.2 + (Clima.Clima.cur.tempestade || 0)), relevo: G.modo === 'masmorra' ? 0.85 : 0.65 };
+}
+let pularQ = false;
 function loop(t) {
-  const dt = Math.min(0.05, (t - ultimoT) / 1000 || 0); ultimoT = t; tempo += dt;
-  try { atualizar(dt); desenhar(); } catch (e) { console.error(e); }
   requestAnimationFrame(loop);
+  if (document.hidden) { ultimoT = t; return; } // aba/app em segundo plano: não desenha nada (bateria)
+  if (Rn.QUAL.modo === 'economia') { pularQ = !pularQ; if (pularQ) return; } // modo economia: 30 quadros por segundo
+  const bruto = t - ultimoT; if (ultimoT) Rn.medirQuadro(bruto);
+  const dt = Math.min(0.05, bruto / 1000 || 0); ultimoT = t; tempo += dt;
+  try { atualizar(dt); desenhar(); const nc = St.S && St.S.cfg ? (St.S.cfg.crt ?? 1) : 1; const rel = Rn.EF3D.on && !(St.S && St.S.cfg && St.S.cfg.relevo === false); const pos = Rn.EF3D.on && G.modo !== 'titulo' && !window.__semPosGPU; const ck = nc + (rel ? 10 : 0) + (pos ? 100 : 0); if (ck !== crtAplicado) { crtAplicado = ck; Crt.aplicar(nc, rel, pos); } Luz.POSGPU.on = Crt.posGPU(); const inf = infoRelevo(); if (pos) { inf.pos = C3.paramPos(); const masm = G.modo === 'masmorra' || (G.modo === 'batalha' && cenaBat === 'masmorra'); if (masm) { inf.pos.grade[3] = 0; inf.pos.cinza = 0; inf.pos.leite = 0; inf.pos.bloom = 0; inf.pos.dof = 0; inf.pos.contr = 0; } } Crt.quadro(inf); } catch (e) { console.error(e); }
 }
 function atualizar(dt) {
   if (fade.a !== fade.alvo) { const v = dt * 4.2; fade.a = fade.a < fade.alvo ? Math.min(fade.alvo, fade.a + v) : Math.max(fade.alvo, fade.a - v); if (fade.a === fade.alvo && fade.res) { const r = fade.res; fade.res = null; r(); } }
@@ -124,17 +144,22 @@ function atualizar(dt) {
   Rn.PART.passo(dt);
   { const foraC = G.modo !== 'masmorra' && !(G.modo === 'batalha' && cenaBat === 'masmorra') && !(mapa && mapa.interior); Clima.passo(dt, St.S, foraC); Luz.passo(dt, St.S); }
   if (St.S && G.modo !== 'masmorra' && !(G.modo === 'batalha' && cenaBat === 'masmorra') && G.modo !== 'titulo') { const [px, py] = posJogador(); passoVida(dt, St.S, px * TS + 16, py * TS + 16, G.ui && G.ui.toast); if (!Vida.onda || true) ambiente(dt, Rn.PART, Rn.cam, Rn.VW, vidaAtual()); }
-  if (G.modo === 'batalha') { Ba.atualizar(dt); sincronizarVisaoBatalha(); consumirPedidos(); return; }
+  if (G.modo === 'batalha') { Joy.tecla = pilha.length ? pilha[pilha.length - 1] : null; Ba.atualizar(dt); sincronizarVisaoBatalha(); consumirPedidos(); return; }
   if (G.modo === 'titulo') { atualizarNpcs(dt); consumirPedidos(); return; }
   festaT += dt; if (festaT > 1.5 && St.S && G.modo !== 'titulo') { festaT = 0; const ev = festaVerificar(); const livreF = !G.ocupado && !P.mov && (G.modo === 'vila' || G.modo === 'vale') && !(mapa && mapa.interior) && !G.ui.modalAberto() && !fade.alvo;
     if (ev === 'fim') { G.ui.toast('A festa acabou. A Névoa espreita de novo: não pare agora.', 5200); if (mapa && G.mapa === 'vila') npcs = npcsDoMapa('vila'); }
     if (livreF && introPendente()) introFesta(G).then(() => { if (mapa && G.mapa === 'vila') npcs = npcsDoMapa('vila'); }); }
   if (festaAtiva() && G.mapa === 'vila' && (G.modo === 'vila' || G.modo === 'batalha')) confete(dt, Rn.PART, Rn.cam, Rn.VW);
+  metT += dt; if (metT > 1.5) { metT = 0; try { const ie = St.S && G.modo !== 'titulo' ? St.inerciaEf(St.S) : 5; Hm.aplicar(ie); Au.definirInercia(ie); } catch (e) { /* */ } }
+  contrT += dt; if (contrT > 20 && St.S && G.modo !== 'titulo') { contrT = 0; St.vencerContratos(); }
   visitaT += dt; if (visitaT > 4 && !G.ocupado && !P.mov && (G.modo === 'vila' || G.modo === 'vale') && !(mapa && mapa.interior) && !G.ui.modalAberto() && !fade.alvo && St.S) { visitaT = 0; if (visitaPendente()) visitaDoRei(G); }
-  if (P.mov) { P.mov.t += dt / P.mov.dur; if (P.mov.t >= 1) { P.x = P.mov.x1; P.y = P.mov.y1; P.mov = null; P.passo++; chegou(); } }
+  if (P.mov) { P.mov.t += dt / P.mov.dur; if (P.mov.t >= 1) { rastroPasso(P.x, P.y, P.dir); P.x = P.mov.x1; P.y = P.mov.y1; P.mov = null; P.passo++; chegou(); } }
+  if (St.S && G.modo !== 'batalha') moverSeguidores(dt);
   atualizarNpcs(dt); if (D) atualizarMonstrosAnim(dt);
   const livre = !G.ocupado && !G.ui.modalAberto() && fade.a < 0.2;
   if (livre && !P.mov && pilha.length) iniciarMov(pilha[pilha.length - 1]);
+  else if (livre && !P.mov && Joy.mag > 0 && !G.ui.dialogoAberto()) movVetor(Joy.x, Joy.y, Joy.mag);
+  if (Joy.mag > 0.5 && Math.abs(Joy.y) > 0.6 && G.ui.dialogoAberto()) { if (!joyNav) { joyNav = true; G.ui.dialogoNavegar(Joy.y > 0 ? 'baixo' : 'cima'); } } else if (Joy.mag < 0.3) joyNav = false;
   if (pedidoA) { pedidoA = false; if (livre && !P.mov) interagir(); else if (G.ui.dialogoAberto()) G.ui.dialogoAvancar(); }
   if (pedidoB) { pedidoB = false; if (G.ui.modalAberto()) G.ui.fechar(); else if (livre && !P.mov && G.modo !== 'titulo') G.ui.painel('menu'); }
 }
@@ -185,6 +210,19 @@ function iniciarMov(d) {
   const b = bauEm(nx, ny); if (b) { pilha.length = 0; abrirBauDoVale(b); return; }
   if (solidoEm(mapa, nx, ny) || npcEm(nx, ny)) return;
   P.mov = { x0: P.x, y0: P.y, x1: nx, y1: ny, t: 0, dur: 0.17 };
+}
+// movimento analógico: 8 direções (diagonal só se as duas casas vizinhas estiverem livres) e velocidade pela inclinação
+let joyNav = false;
+function movVetor(vx, vy, mag) {
+  const d8 = dir8(vx, vy); if (!d8) return; const [dx, dy] = d8; const dom = Math.abs(vx) >= Math.abs(vy) ? (vx > 0 ? 'dir' : 'esq') : (vy > 0 ? 'baixo' : 'cima');
+  const ritmo = 0.62 + 0.38 * Math.min(1, mag);
+  if (dx && dy && G.modo !== 'masmorra' && mapa) {
+    const nx = P.x + dx, ny = P.y + dy; const livreT = (x, y) => !solidoEm(mapa, x, y) && !npcEm(x, y) && !mapa.gat[y * mapa.w + x] && !bauEm(x, y);
+    if (livreT(nx, ny) && livreT(P.x + dx, P.y) && livreT(P.x, P.y + dy)) { P.dir = dom; P.mov = { x0: P.x, y0: P.y, x1: nx, y1: ny, t: 0, dur: 0.17 * 1.36 / ritmo }; return; }
+    const alt = dom === 'dir' || dom === 'esq' ? (dy > 0 ? 'baixo' : 'cima') : (dx > 0 ? 'dir' : 'esq');
+    iniciarMov(dom); if (!P.mov) iniciarMov(alt); else P.mov.dur /= ritmo; return;
+  }
+  iniciarMov(dx === 0 ? (dy > 0 ? 'baixo' : 'cima') : dy === 0 ? (dx > 0 ? 'dir' : 'esq') : dom); if (P.mov) P.mov.dur /= ritmo;
 }
 function chegou() {
   if (G.modo === 'masmorra') return chegouMasmorra();
@@ -260,7 +298,9 @@ function atualizarNpcs(dt) {
 // ======================= BATALHA TÁTICA NO MAPA =======================
 function aliadosParaBatalha(s) {
   const L = s.heroi.nivel; const [eh, ed] = R.escalaNivel(L);
-  return (s.companheiros || []).map((c) => { const m = R.criarMonstro(c.mon, { esc: Math.max(0.6, eh * 0.9), ov: { dm: ed * 0.7 } }); m.n = c.nome; m.ap = c.ap || m.ap; m.spr = c.spr || m.spr; m.pal = c.pal || m.pal; m.frase = c.frase; return m; });
+  // v21: recrutas (ficha por classe/subclasse no nível do herói) depois dos companheiros antigos
+  const rec = Rc.ativos(s).map((id) => { const f = Rc.fichaRecruta(id, L); const m = R.criarMonstro('s_veteran', { ov: f }); m.hp = m.hpMax = f.hp; m.dm = 1; m.recruta = id; m.cls = f.cls; m.ap = Rc.apDeRecruta(id, apPadrao); m.frase = Rc.RECRUTAS[id].frase; m.n = Rc.RECRUTAS[id].nome; return m; });
+  return [...(s.companheiros || []).map((c) => { const m = R.criarMonstro(c.mon, { esc: Math.max(0.6, eh * 0.9), ov: { dm: ed * 0.7 } }); m.n = c.nome; m.ap = c.ap || m.ap; m.spr = c.spr || m.spr; m.pal = c.pal || m.pal; m.frase = c.frase; return m; }), ...rec];
 }
 function posicoesExterior(grade, hx, hy, n) {
   const livre = (x, y) => !grade.solido(x, y) && !(x === hx && y === hy); const cand = [];
@@ -499,7 +539,8 @@ async function aposVitoria(c) {
 // ======================= DESENHO =======================
 function desenhar() {
   const ctx = Rn.inicioFrame(); if (!Rn.VW.cw) return;
-  if (G.modo === 'masmorra' || (G.modo === 'batalha' && cenaBat === 'masmorra')) { if (D) desenharMasmorra(ctx); } else desenharMapa(ctx);
+  const ef3d = !St.S || !St.S.cfg || St.S.cfg.ef3d !== false; Rn.EF3D.on = ef3d;
+  if (G.modo === 'masmorra' || (G.modo === 'batalha' && cenaBat === 'masmorra')) { if (D) desenharMasmorra(ctx); } else { desenharMapa(ctx); if (G.modo !== 'titulo') Rn.pos3D(ctx); }
   if (fade.a > 0.001) { ctx.fillStyle = `rgba(0,0,0,${fade.a})`; ctx.fillRect(0, 0, Rn.VW.w, Rn.VW.h); }
 }
 function posJogador() { return P.mov ? [P.x + (P.mov.x1 - P.x) * P.mov.t, P.y + (P.mov.y1 - P.y) * P.mov.t] : [P.x, P.y]; }
@@ -509,22 +550,42 @@ function camera(mw, mh) {
   if (G.modo === 'batalha') { if (Ba.camLivre()) return; const f = Ba.camFoco(); if (f) Rn.camPara(f.x, f.y, mw, mh, 0.16); return; }
   const [x, y] = posJogador(); Rn.camPara(x, y, mw, mh);
 }
+// ---- v21: companheiros seguem o herói pelo mapa (na trilha dos últimos passos) ----
+let contrT = 15, metT = 2; const rastro = []; const segs = {}; G.__segs = () => segs; let segMapa = null; const apRec = {};
+function rastroPasso(x, y, dir) { rastro.unshift({ x, y, dir }); if (rastro.length > 10) rastro.pop(); }
+function moverSeguidores(dt) {
+  const s = S(); if (!s) return; const ids = Rc.ativos(s); const [hx, hy] = posJogador(); const chave = G.mapa + (D ? ':m' : '');
+  if (segMapa !== chave) { segMapa = chave; rastro.length = 0; for (const k of Object.keys(segs)) delete segs[k]; }
+  const vel = 5.2 * dt;
+  ids.forEach((id, i) => { let f = segs[id]; let alvo = rastro[i]; if (!alvo) { const o = { cima: [0, 1], baixo: [0, -1], esq: [1, 0], dir: [-1, 0] }[P.dir] || [0, 1]; const ax = hx + o[0] * (i + 1), ay = hy + o[1] * (i + 1); let livre = !D; try { livre = livre && !solidoEm(G.mapaObj || obterMapa(G.mapa), ax, ay); } catch (e) { livre = false; } alvo = livre ? { x: ax, y: ay } : { x: hx, y: hy }; }
+    if (!f || Math.abs(f.x - hx) + Math.abs(f.y - hy) > 6) { f = segs[id] = { x: alvo.x, y: alvo.y, dir: P.dir }; }
+    const dx = alvo.x - f.x, dy = alvo.y - f.y, d = Math.hypot(dx, dy); if (d > 0.001) { const k = Math.min(1, vel / d); f.x += dx * k; f.y += dy * k; f.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : (dy > 0 ? 'baixo' : 'cima'); }
+    if (d < 0.001 && rastro[i] === undefined) { f.x = Math.round(f.x); f.y = Math.round(f.y); } });
+  for (const k of Object.keys(segs)) if (!ids.includes(k)) delete segs[k];
+}
+function itensSeguidores() {
+  const s = S(); if (!s) return []; const out = [];
+  for (const id of Rc.ativos(s)) { const f = segs[id]; if (!f) continue; const ap = (apRec[id] ||= Rc.apDeRecruta(id, apPadrao)); const d = Rc.RECRUTAS[id]; const fx = f.x, fy = f.y;
+    out.push({ y: (fy + 1) * TS + 0.2, d: (c) => { const tk = Rn.tokenPessoaDe(ap, { cls: d.cls }); if (tk) Rn.tokenEm(c, tk, fx, fy, f.dir, f); } }); }
+  return out;
+}
 function itemJogador() {
   const s = S(); if (!s) return null; const [x, y] = posJogador();
-  return { y: (y + 1) * TS + 0.3, d: (c) => { const tk = Rn.tokenHeroiDe(s); if (tk) { Rn.tokenEm(c, tk, x, y, P.dir, P); return; } const pose = P.mov ? ((P.passo + Math.floor(P.mov.t * 2)) % 2 ? 'andar1' : 'andar2') : 'idle'; const dir = P.dir; Rn.sombraTile(c, x, y, 9, 3.5, 0.3); Rn.pessoaEm(c, Rn.spriteHeroi(s, dir === 'dir' ? 'esq' : dir, pose), x, y, dir); } };
+  return { y: (y + 1) * TS + 0.3, d: (c) => { const tk = Rn.tokenHeroiDe(s); if (tk) Rn.tokenEm(c, tk, x, y, P.dir, P); } };
 }
 // pins de missão: "!" dourado sobre quem tem missão ativa (nas vilas) e sobre os lugares da missão (na região)
 function pinsDeMissao() { const out = { npcs: new Set(), lugares: [] }; if (!St.S || !St.S.campanha) return out; for (const q of questsAtivas(St.S)) { out.npcs.add(q.npc); for (const k of QLUG[q.id] || []) { const l = LUG[k]; if (l) out.lugares.push({ x: l.x, y: l.y, p: q.tipo === 'principal' }); } } return out; }
 function desenharMapa(ctx) {
   const m = mapa; camera(m.w, m.h); const itens = []; const pins = G.modo === 'titulo' ? { npcs: new Set(), lugares: [] } : pinsDeMissao(); const titulo = G.modo === 'titulo', bat = G.modo === 'batalha';
-  for (const n of npcs) { const nx = n.mov ? n.x + (n.mov.x1 - n.x) * n.mov.t : n.x, ny = n.mov ? n.y + (n.mov.y1 - n.y) * n.mov.t : n.y; itens.push({ y: (ny + 1) * TS, d: (c) => { const pf = NPC_PERFIL[n.id]; const tkn = pf && Rn.tokenPessoaDe(pf.ap, npcVis(pf), pf.vis && pf.vis.cls === 'mago' ? 'cajado' : null); if (tkn) { Rn.tokenEm(c, tkn, nx, ny, n.dir, n); return; } const sp = spriteNpc(n); if (!sp) return; Rn.sombraTile(c, nx, ny, 9, 3.5, 0.28); Rn.pessoaEm(c, sp, nx, ny, n.dir); } }); }
+  for (const n of npcs) { const nx = n.mov ? n.x + (n.mov.x1 - n.x) * n.mov.t : n.x, ny = n.mov ? n.y + (n.mov.y1 - n.y) * n.mov.t : n.y; itens.push({ y: (ny + 1) * TS, d: (c) => { const pf = NPC_PERFIL[n.id]; const tkn = pf && Rn.tokenPessoaDe(pf.ap, npcVis(pf), pf.vis && pf.vis.cls === 'mago' ? 'cajado' : null); if (tkn) Rn.tokenEm(c, tkn, nx, ny, n.dir, n); /* v15: sem sprite 8-bit de reserva enquanto o token pintado carrega */ } }); }
   for (const n of npcs) if (pins.npcs.has(n.id)) { const nx = n.mov ? n.x + (n.mov.x1 - n.x) * n.mov.t : n.x, ny = n.mov ? n.y + (n.mov.y1 - n.y) * n.mov.t : n.y; itens.push({ y: (ny + 2) * TS, d: (c) => { const bob = Math.sin(tempo * 4 + n.x) * 2; texto(c, '!', Math.round(nx * TS + 16 - Rn.cam.x), Math.round(ny * TS - 12 - Rn.cam.y + bob), { cor: '#ffd23f', tam: 14 }); } }); }
   if (m.tipo === 'regiao') for (const l of pins.lugares) itens.push({ y: (l.y + 4) * TS, d: (c) => { const bob = Math.sin(tempo * 3 + l.x) * 2; texto(c, l.p ? '★' : '!', Math.round(l.x * TS + 16 - Rn.cam.x), Math.round((l.y - 2) * TS - Rn.cam.y + bob), { cor: l.p ? '#ffd23f' : '#7dd8ff', tam: 16 }); } });
-  for (const b of baus()) itens.push({ y: (b.y + 1) * TS, d: (c) => { const img = spriteObjeto(b.aberto ? 'bauA' : 'bauF'); c.drawImage(img, Math.round(b.x * TS + 16 - img.width / 2 - Rn.cam.x), Math.round(b.y * TS + 16 - img.height / 2 - Rn.cam.y)); if (!b.aberto) texto(c, '!', Math.round(b.x * TS + 16 - Rn.cam.x), Math.round(b.y * TS - 6 - Rn.cam.y + Math.sin(tempo * 5) * 1.5), { cor: '#ffd23f', tam: 10 }); } });
-  if (!titulo && !bat) { const j = itemJogador(); if (j) itens.push(j); }
+  for (const b of baus()) itens.push({ y: (b.y + 1) * TS, d: (c) => { const img = spriteObjeto(b.aberto ? 'bauA' : 'bauF'); c.drawImage(img, Math.round(b.x * TS + 16 - LW(img) / 2 - Rn.cam.x), Math.round(b.y * TS + 16 - LH(img) / 2 - Rn.cam.y), LW(img), LH(img)); if (!b.aberto) texto(c, '!', Math.round(b.x * TS + 16 - Rn.cam.x), Math.round(b.y * TS - 6 - Rn.cam.y + Math.sin(tempo * 5) * 1.5), { cor: '#ffd23f', tam: 10 }); } });
+  if (!titulo && !bat) { const j = itemJogador(); if (j) itens.push(j); itens.push(...itensSeguidores()); }
   if (bat) itens.push(...Ba.itens());
   const opc = { tempo, itens, heroiTile: (!titulo && !bat) ? (() => { const [hx, hy] = posJogador(); return { x: hx, y: hy }; })() : null, antes: bat ? Ba.desenharAntes : null, depois: (c) => { if (St.S && G.mapa === 'vila' && festaAtiva()) desenharFesta(c, Rn.cam, TS, tempo); Rn.desenharFlutuantes(c, flut); Rn.PART.desenhar(c, Rn.cam.x, Rn.cam.y); if (bat) Ba.desenharDepois(c); }, vida: St.S ? { v: vidaAtual(), onda: Vida.onda } : null, batalha: bat };
   if (St.S && m.extra && m.extra.length) { const ativo = St.capituloDisponivel(); opc.caps = m.extra.map((e) => ({ n: e.n, x: e.x, y: e.y, spr: e.spr, cata: e.cata, ativo: !e.cata && e.n === ativo, limpo: !e.cata && St.S.historia.limpos.includes(e.n) })); }
+  opc.luzesExtra = C3.luzesFx();
   if (m.reg && St.S) { const ativo = St.capituloDisponivel(); opc.vale = { reg: m.reg, lim: Math.max(ativo || 20, 1) + 1.2 }; }
   Rn.desenharExterno(ctx, m, opc);
 }
@@ -533,21 +594,21 @@ function desenharMasmorra(ctx) {
   const sp = (e) => spriteMonstro(e.spr, e.pal || {}, e.mon.id || 'x', e.mon.tags || [], e.ap || null);
   for (const e of d.ents) {
     if (e.vivo === false) continue; const i = e.y * d.w + e.x; const vis = D.vis.has(i);
-    if (e.tipo === 'monstro' || e.tipo === 'chefe') { if (!(vis || e.revelado) || (bat && D.emBatalha)) continue; if (bat) continue; itens.push({ y: (e.py + 1) * TS, d: (c) => { const tkm = e.ap ? Rn.tokenPessoaDe(e.ap, { cls: 'ladino', cat: 'leve', capaC: '#4a3a2a' }, 'adaga') : Rn.tokenMonstroDe(e.mon); if (tkm) { const ddx = pxf - e.px, ddy = pyf - e.py; Rn.tokenEm(c, tkm, e.px, e.py, Math.abs(ddx) >= Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : (ddy > 0 ? 'baixo' : 'cima'), e); const cx2 = Math.round(e.px * TS + 16 - Rn.cam.x), cy2 = Math.round(e.py * TS + 16 - tkm.px / 2 - Rn.cam.y); if (e.acordado) texto(c, '!', cx2, cy2 - 4, { cor: '#ffd23f', tam: 10 }); else texto(c, 'Z', cx2 + 8, cy2 - 2 + Math.sin(tempo * 2) * 1.5, { cor: '#8ab0ff', tam: 8 }); return; } const spr = sp(e); const bob = Math.sin(tempo * 3 + e.x) * 0.6 / TS; Rn.sombraTile(c, e.px, e.py, e.tipo === 'chefe' ? 14 : 10, 4, 0.3); Rn.monstroEm(c, spr, e.px, e.py + bob); const cx = Math.round(e.px * TS + 16 - Rn.cam.x), cy = Math.round((e.py + 1) * TS + 1 - spr.height - Rn.cam.y); if (e.acordado) texto(c, '!', cx, cy - 4, { cor: '#ffd23f', tam: 10 }); else texto(c, 'Z', cx + 8, cy - 2 + Math.sin(tempo * 2) * 1.5, { cor: '#8ab0ff', tam: 8 }); } }); }
+    if (e.tipo === 'monstro' || e.tipo === 'chefe') { if (!(vis || e.revelado) || (bat && D.emBatalha)) continue; if (bat) continue; itens.push({ y: (e.py + 1) * TS, d: (c) => { const tkm = e.ap && !Rn.temTokenPintado(e.mon) ? Rn.tokenPessoaDe(e.ap, { cls: 'ladino', cat: 'leve', capaC: '#4a3a2a' }, 'adaga') : Rn.tokenMonstroDe(e.mon); if (tkm) { const ddx = pxf - e.px, ddy = pyf - e.py; Rn.tokenEm(c, tkm, e.px, e.py, Math.abs(ddx) >= Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : (ddy > 0 ? 'baixo' : 'cima'), e); const cx2 = Math.round(e.px * TS + 16 - Rn.cam.x), cy2 = Math.round(e.py * TS + 16 - tkm.px / 2 - Rn.cam.y); if (e.acordado) texto(c, '!', cx2, cy2 - 4, { cor: '#ffd23f', tam: 10 }); else texto(c, 'Z', cx2 + 8, cy2 - 2 + Math.sin(tempo * 2) * 1.5, { cor: '#8ab0ff', tam: 8 }); return; } const spr = sp(e); const bob = Math.sin(tempo * 3 + e.x) * 0.6 / TS; Rn.sombraTile(c, e.px, e.py, e.tipo === 'chefe' ? 14 : 10, 4, 0.3); Rn.monstroEm(c, spr, e.px, e.py + bob); const cx = Math.round(e.px * TS + 16 - Rn.cam.x), cy = Math.round((e.py + 1) * TS + 1 - spr.height - Rn.cam.y); if (e.acordado) texto(c, '!', cx, cy - 4, { cor: '#ffd23f', tam: 10 }); else texto(c, 'Z', cx + 8, cy - 2 + Math.sin(tempo * 2) * 1.5, { cor: '#8ab0ff', tam: 8 }); } }); }
     else if (!d.explorado[i]) continue;
-    else if (e.tipo === 'bau') itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto(e.aberto ? 'bauA' : 'bauF'); c.drawImage(img, Math.round(e.x * TS + 16 - img.width / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - img.height / 2 - Rn.cam.y)); } });
-    else if (e.tipo === 'santuario') itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto('santuario', 0, Math.floor(tempo * 2.2) % 2); c.globalAlpha = e.usado ? 0.5 : 1; c.drawImage(img, Math.round(e.x * TS + 16 - img.width / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - img.height / 2 - Rn.cam.y)); c.globalAlpha = 1; } });
-    else if (e.tipo === 'tocha_cx') { if (!e.usado) itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto('caixaTocha'); c.drawImage(img, Math.round(e.x * TS + 16 - img.width / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - img.height / 2 - Rn.cam.y)); } }); }
-    else if (e.tipo === 'armadilha') { if (e.ativa && !e.oculta) itens.push({ y: e.y * TS + 4, d: (c) => { const img = spriteObjeto('armadilha'); c.drawImage(img, Math.round(e.x * TS + 16 - img.width / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - img.height / 2 - Rn.cam.y)); } }); }
+    else if (e.tipo === 'bau') itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto(e.aberto ? 'bauA' : 'bauF'); c.drawImage(img, Math.round(e.x * TS + 16 - LW(img) / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - LH(img) / 2 - Rn.cam.y), LW(img), LH(img)); } });
+    else if (e.tipo === 'santuario') itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto('santuario', 0, Math.floor(tempo * 2.2) % 2); c.globalAlpha = e.usado ? 0.5 : 1; c.drawImage(img, Math.round(e.x * TS + 16 - LW(img) / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - LH(img) / 2 - Rn.cam.y), LW(img), LH(img)); c.globalAlpha = 1; } });
+    else if (e.tipo === 'tocha_cx') { if (!e.usado) itens.push({ y: (e.y + 1) * TS, d: (c) => { const img = spriteObjeto('caixaTocha'); c.drawImage(img, Math.round(e.x * TS + 16 - LW(img) / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - LH(img) / 2 - Rn.cam.y), LW(img), LH(img)); } }); }
+    else if (e.tipo === 'armadilha') { if (e.ativa && !e.oculta) itens.push({ y: e.y * TS + 4, d: (c) => { const img = spriteObjeto('armadilha'); c.drawImage(img, Math.round(e.x * TS + 16 - LW(img) / 2 - Rn.cam.x), Math.round(e.y * TS + 16 - LH(img) / 2 - Rn.cam.y), LW(img), LH(img)); } }); }
   }
-  if (!bat) { const j = itemJogador(); if (j) itens.push({ ...j, y: (pyf + 1) * TS + 0.3 }); } else itens.push(...Ba.itens());
+  if (!bat) { const j = itemJogador(); if (j) itens.push({ ...j, y: (pyf + 1) * TS + 0.3 }); itens.push(...itensSeguidores()); } else itens.push(...Ba.itens());
   Rn.desenharMas(ctx, d, { tempo, itens, vis: D.vis, raio: D.raio, jogador: { x: pxf, y: pyf }, T, antes: bat ? Ba.desenharAntes : null, depois: (c) => { Rn.desenharFlutuantes(c, flut); Rn.PART.desenhar(c, Rn.cam.x, Rn.cam.y); if (bat) Ba.desenharDepois(c); }, topo: (c) => { if (!bat) minimapa(c, d, s); } });
 }
 const topoHud = () => Math.round(Rn.INSET.t * Rn.VW.h / (Rn.VW.ch || 1)); // o HUD é translúcido e sobreposto: a masmorra desenha abaixo dele
 function hudMasmorra(c, s) { const r = s.run; if (!r) return; texto(c, r.tipo === 'historia' ? `${D.cap.local}  ${r.andar}/${D.cap.andares}` : `CATACUMBAS  ANDAR ${r.andar}`, 6, 8 + topoHud(), { cor: '#fff', tam: 8, alinha: 'left' }); }
 function minimapa(c, d, s) {
   const k = 2, mw = d.w * k, mh = d.h * k, mx = Rn.VW.w - mw - 4, my = 4 + topoHud(); c.fillStyle = 'rgba(6,4,14,0.65)'; c.fillRect(mx - 1, my - 1, mw + 2, mh + 2);
-  for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const i = y * d.w + x; if (!d.explorado[i]) continue; const t = d.tiles[i]; c.fillStyle = t === T.PAREDE ? '#3a3250' : t === T.DESCE ? '#6af0ff' : t === T.SOBE ? '#6fcf7f' : '#8a84a8'; c.fillRect(mx + x * k, my + y * k, k, k); }
+  for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++) { const i = y * d.w + x; if (!d.explorado[i]) continue; const t = d.tiles[i]; c.fillStyle = t === T.PAREDE ? '#44413e' : t === T.DESCE ? '#6af0ff' : t === T.SOBE ? '#6fcf7f' : '#999693'; c.fillRect(mx + x * k, my + y * k, k, k); }
   for (const e of d.ents) { if (e.vivo === false) continue; const i = e.y * d.w + e.x; if (e.tipo === 'chefe' && d.explorado[i]) { c.fillStyle = '#ff5c6c'; c.fillRect(mx + e.x * k - 1, my + e.y * k - 1, 4, 4); } else if (e.tipo === 'bau' && !e.aberto && d.explorado[i]) { c.fillStyle = '#ffd23f'; c.fillRect(mx + e.x * k, my + e.y * k, k, k); } }
   c.fillStyle = Math.floor(tempo * 3) % 2 ? '#ffd23f' : '#fff'; c.fillRect(mx + P.x * k - 1, my + P.y * k - 1, 4, 4); hudMasmorra(c, s); texto(c, `TOCHAS ${s.heroi.tochas}`, 6, 18 + topoHud(), { cor: '#ffb52e', tam: 8, alinha: 'left' });
 }

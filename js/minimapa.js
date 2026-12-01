@@ -13,7 +13,7 @@ export function instalarMinimapa(G) {
   const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = cv.height = Math.round(TAM * dpr); cv.style.width = cv.style.height = TAM + 'px';
   cv.addEventListener('click', () => { if (!G.ui.modalAberto()) G.ui.painel('menu', { aba: 'mapa' }); });
   const x = cv.getContext('2d'); let t0 = performance.now();
-  function posicionar() { const h = document.getElementById('hud'); const r = h ? h.getBoundingClientRect() : { bottom: 0 }; const j = jogo.getBoundingClientRect(); cv.style.top = Math.max(6, r.bottom - j.top + 8) + 'px'; }
+  function posicionar() { cv.style.top = 'calc(10px + env(safe-area-inset-top))'; } // v22: HUD foi para baixo; o minimapa fica no alto
   function ponta(ang, cor) { x.save(); x.translate(TAM / 2, TAM / 2); x.rotate(ang); x.translate(TAM / 2 - 7, 0); x.fillStyle = cor; x.strokeStyle = 'rgba(30,15,3,.9)'; x.lineWidth = 2; x.beginPath(); x.moveTo(6, 0); x.lineTo(-5, -5.5); x.lineTo(-5, 5.5); x.closePath(); x.stroke(); x.fill(); x.restore(); }
   function marca(px, py, principal, t) {
     x.save(); x.translate(px, py); const pulso = 1 + 0.12 * Math.sin(t * 5); x.scale(pulso, pulso); x.lineWidth = 1.8; x.strokeStyle = principal ? '#6a3c00' : '#0c3a70'; x.fillStyle = principal ? '#ffd23f' : '#6ac8ff'; x.beginPath();

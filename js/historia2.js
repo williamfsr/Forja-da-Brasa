@@ -148,5 +148,10 @@ export const TOPICOS = {
   menino: [{ id: 'oi', rot: 'Oi, Teo.', npc: ['...oi.', '(Teo olha o teto. Parece esperar por alguém que o faça levantar.)'] }],
 };
 // Onde cada missão acontece no Vale (chaves de LUG em mundo.js): o mapa, o diário e os pins usam isto
+import { QLUG_21, QFALAS_21, QUESTS_21 } from './missoes21.js';
 export const QLUG = { p1: ['vila'], p2: ['vila'], p3: ['vila', 'alvorada'], p4: ['andarilhos'], p5: ['andarilhos'], p6: ['alvorada'], p7: ['vila'], p8: ['andarilhos'], p9: ['cidadela'], p10: ['cidadela'],
   s1: ['moinho'], s2: ['fortaleza'], s3: ['alvorada'], s4: ['garganta'], s5: ['vinhedo'], s6: ['brejo'], s7: ['vila'], s8: ['ambar'], s9: ['marcha'], s10: ['colina'], s11: ['vila'], s12: ['vila'] };
+
+// v21: missões reescritas
+Object.assign(QLUG, QLUG_21);
+for (const q of QUESTS_21) QFALAS[q.id] = { ativa: QFALAS_21[q.id] ? [...QFALAS_21[q.id], q.resumo] : [q.resumo], feita: [q.passos[q.passos.length - 1].fala.replace(/^[^:]*: /, '')] };

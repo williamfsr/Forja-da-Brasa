@@ -3,6 +3,8 @@ import { aplicarPrecos } from './economia.js';
 import { ITENS_SRD } from './dados/itens_srd.js';
 import { MAGIAS_SRD } from './dados/magias_srd.js';
 import { MAGIAS_SRD2 } from './dados/magias_srd2.js';
+import { LISTAS_MAO, EN_MAO } from './dados/listas_magias.js';
+import * as C5 from './classes.js';
 // Dados de regras baseados no SRD 5.1 (CC-BY-4.0, Wizards of the Coast) com a terminologia pt-BR
 // do módulo "Translation: Português (Brasil) [D&D 5E](SRD)". Valores adaptados para o jogo solo.
 
@@ -10,91 +12,68 @@ export const ATRIBUTOS = ['FOR', 'DES', 'CON', 'INT', 'SAB', 'CAR'];
 export const ATR_NOME = { FOR: 'Força', DES: 'Destreza', CON: 'Constituição', INT: 'Inteligência', SAB: 'Sabedoria', CAR: 'Carisma' };
 
 // ---------- Tabelas de espaços de magia (SRD) ----------
-export const SLOTS_CHEIO = [
-  [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
-  [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
-  [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
-];
-export const SLOTS_MEIO = [
-  [], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2],
-  [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2],
-];
+export { SLOTS_CHEIO, SLOTS_MEIO } from './classes.js';
 
-// ---------- Classes jogáveis ----------
-// arm: 0 nenhuma, 1 leve, 2 média, 3 pesada | atr: atributo de conjuração
+// ---------- Classes jogáveis (as 12 do SRD 5.2) ----------
+// arm: 0 nenhuma, 1 leve, 2 média, 3 pesada | prim/sec: atributos que o treino favorece | conj: atributo de conjuração
+// feats (lista [nível, nome, texto]) é montada a partir de dados/classes_srd.js (características oficiais traduzidas)
+const K = (o) => o;
 export const CLASSES = {
-  guerreiro: {
-    id: 'guerreiro', nome: 'Guerreiro', dado: 10, prim: 'FOR', sec: 'CON', emoji: '⚔️', arm: 3, escudo: true, conj: null,
-    cores: { t: '#b8352e', T: '#7a1f1a', h: '#5a3a1e' },
-    resumo: 'Mestre de armas. Mais ataques por turno e Surtos de Ação. Fica forte com Supino e Terra.',
-    recurso: 'Surtos de Ação e Retomar o Fôlego',
-    inicio: { arma: 'espadaLonga', armadura: 'cotaMalha', escudo: 'escudo' },
-    feats: [[1, 'Retomar o Fôlego', 'Ação bônus: cura 1d10 + nível.'], [2, 'Surto de Ação', 'Faça um conjunto extra de ataques no mesmo turno.'],
-      [3, 'Campeão: Crítico Aprimorado', 'Crítico com 19–20 no d20.'], [5, 'Ataque Extra', '2 ataques por ação.'], [9, 'Indomável', 'Repete uma salvaguarda falha.'],
-      [11, 'Ataque Extra (2)', '3 ataques por ação.'], [15, 'Crítico Superior', 'Crítico com 18–20.'], [17, 'Surto de Ação (2 usos)', 'Dois Surtos por dia.'], [20, 'Ataque Extra (3)', '4 ataques por ação.']],
-  },
-  barbaro: {
-    id: 'barbaro', nome: 'Bárbaro', dado: 12, prim: 'FOR', sec: 'CON', emoji: '🪓', arm: 2, escudo: true, conj: null,
-    cores: { t: '#a8561f', T: '#6b3410', h: '#2b1a10' },
-    resumo: 'Fúria bruta: dano extra e resistência a golpes. Aguenta muito. Cresce com Força e Constituição.',
-    recurso: 'Usos de Fúria',
-    inicio: { arma: 'machadoGrande', armadura: 'couro', escudo: null },
-    feats: [[1, 'Fúria', 'Ação bônus: +dano e resistência a dano físico.'], [1, 'Defesa sem Armadura', 'Sem armadura: CA 10 + DES + CON.'], [2, 'Ataque Descuidado', 'Vantagem nos ataques; inimigos também.'],
-      [3, 'Berserker: Frenesi', 'Em Fúria, um ataque extra por turno.'], [5, 'Ataque Extra', '2 ataques por ação.'], [9, 'Crítico Brutal', 'Dados extras nos críticos.'], [11, 'Fúria Implacável', 'Ao cair a 0 PV na Fúria, teste de CON para ficar em pé.'],
-      [15, 'Fúria Persistente', 'A Fúria só termina quando você quiser.'], [20, 'Campeão Primitivo', 'FOR e CON +4.']],
-  },
-  ladino: {
-    id: 'ladino', nome: 'Ladino', dado: 8, prim: 'DES', sec: 'CON', emoji: '🗡️', arm: 1, escudo: false, conj: null,
-    cores: { t: '#3a3f4a', T: '#1f2229', h: '#c9a24a' },
-    resumo: 'Golpes furtivos devastadores. Depende de Destreza: Barra/Puxada e Remada.',
-    recurso: 'Ação Ardilosa (Ardis)',
-    inicio: { arma: 'rapieira', armadura: 'couro', escudo: null },
-    feats: [[1, 'Ataque Furtivo', 'Dano extra (nível/2 × d6) com vantagem ou na surpresa.'], [2, 'Ação Ardilosa', 'Ação bônus: esconder-se e ganhar vantagem (usa Ardis).'], [5, 'Esquiva Sobrenatural', 'Reduz à metade o primeiro golpe de cada rodada.'],
-      [7, 'Evasão', 'Salvaguarda de DES bem-sucedida: sem dano.'], [9, 'Ladrão: Supremo Furtivo', 'Primeiro ataque do combate sempre é furtivo.'], [14, 'Sentido Cego', 'Inimigos nunca têm vantagem sobre você ao agir.'],
-      [18, 'Elusivo', 'Nenhum ataque tem vantagem contra você.'], [20, 'Golpe de Sorte', 'Transforma um erro em acerto, 1× por dia.']],
-  },
-  mago: {
-    id: 'mago', nome: 'Mago', dado: 6, prim: 'INT', sec: 'CON', emoji: '🔮', arm: 0, escudo: false, conj: 'INT',
-    cores: { t: '#3a5fb8', T: '#223a78', h: '#d8d8e8' },
-    resumo: 'Conjurador arcano. Poder vem de Inteligência: horas de estudo. Espaços de magia dependem da alimentação.',
-    recurso: 'Espaços de Magia',
-    inicio: { arma: 'cajado', armadura: null, escudo: null },
-    feats: [[1, 'Conjuração', 'Truques à vontade; magias gastam espaços.'], [1, 'Armadura Arcana', 'Sem armadura: CA = 13 + DES.'], [1, 'Recuperação Arcana', 'Recupera espaços (soma ≤ metade do nível) 1×/dia em combate.'], [2, 'Escola de Evocação', 'Magias de dano em área; salvaguarda bem-sucedida poupa metade.'],
-      [6, 'Truque Potente', 'Truques que erram ainda causam metade do dano.'], [10, 'Evocação Potencializada', 'Soma INT ao dano de magias de evocação.'], [14, 'Sobrecarga', 'Máximo de dano em uma magia 1×/dia.'], [20, 'Assinatura Mágica', 'Mísseis/Bola de Fogo sem custo 1×/dia.']],
-  },
-  clerigo: {
-    id: 'clerigo', nome: 'Clérigo', dado: 8, prim: 'SAB', sec: 'CON', emoji: '✨', arm: 2, escudo: true, conj: 'SAB',
-    cores: { t: '#e8e0c8', T: '#a89c6a', h: '#8a5a2a' },
-    resumo: 'Cura e dano sagrado. Poder vem de Sabedoria: constância (dias ativos e disciplina).',
-    recurso: 'Espaços de Magia e Canalizar Divindade',
-    inicio: { arma: 'maca', armadura: 'camisaoMalha', escudo: 'escudo' },
-    feats: [[1, 'Conjuração', 'Truques à vontade; magias gastam espaços.'], [1, 'Discípulo da Vida', 'Curas rendem +2 + nível da magia.'], [2, 'Canalizar Divindade', 'Expulsar Mortos-Vivos e Preservar a Vida.'],
-      [5, 'Destruir Mortos-Vivos', 'Mortos-vivos fracos são destruídos ao expulsar.'], [8, 'Golpes Divinos', 'Armas causam +1d8 radiante.'], [17, 'Cura Suprema', 'Dados de cura saem no máximo.']],
-  },
-  paladino: {
-    id: 'paladino', nome: 'Paladino', dado: 10, prim: 'FOR', sec: 'CAR', emoji: '🛡️', arm: 3, escudo: true, conj: 'CAR',
-    cores: { t: '#d8b43a', T: '#8a6d12', h: '#4a2e18' },
-    resumo: 'Guerreiro sagrado. Cura pelas Mãos e Destruição Divina. Beneficia-se de Força e Ombros (Carisma).',
-    recurso: 'Espaços de Magia, Cura pelas Mãos',
-    inicio: { arma: 'espadaLonga', armadura: 'camisaoMalha', escudo: 'escudo' },
-    feats: [[1, 'Cura pelas Mãos', 'Reserva de 5 × nível de PV curados.'], [2, 'Destruição Divina', 'Gaste um espaço: +2d8 radiante por acerto.'], [2, 'Estilo de Luta: Duelismo', '+2 de dano com arma em uma mão.'],
-      [3, 'Saúde Divina', 'Imune a veneno comum.'], [5, 'Ataque Extra', '2 ataques por ação.'], [6, 'Aura de Proteção', 'Soma CAR às suas salvaguardas.'], [11, 'Destruição Divina Aprimorada', '+1d8 radiante em todo acerto.'], [14, 'Toque Purificador', 'Remove 1 nível de Exaustão em combate.']],
-  },
+  guerreiro: K({ id: 'guerreiro', nome: 'Guerreiro', dado: 10, prim: 'FOR', sec: 'CON', emoji: '⚔️', arm: 3, escudo: true, conj: null, cores: { t: '#b8352e', T: '#7a1f1a', h: '#5a3a1e' },
+    resumo: 'Mestre de armas: mais ataques por turno, Surto de Ação e Retomar o Fôlego. Fica forte com Supino e Terra.', recurso: 'Surtos de Ação e Retomar o Fôlego', inicio: { arma: 'espadaLonga', armadura: 'cotaMalha', escudo: 'escudo' } }),
+  barbaro: K({ id: 'barbaro', nome: 'Bárbaro', dado: 12, prim: 'FOR', sec: 'CON', emoji: '🪓', arm: 2, escudo: true, conj: null, cores: { t: '#a8561f', T: '#6b3410', h: '#2b1a10' },
+    resumo: 'Fúria bruta: dano extra e resistência a golpes, Golpe Brutal e Ataque Imprudente. Cresce com Força e Constituição.', recurso: 'Usos de Fúria', inicio: { arma: 'machadoGrande', armadura: 'couro', escudo: null } }),
+  ladino: K({ id: 'ladino', nome: 'Ladino', dado: 8, prim: 'DES', sec: 'CON', emoji: '🗡️', arm: 1, escudo: false, conj: null, cores: { t: '#3a3f4a', T: '#1f2229', h: '#c9a24a' },
+    resumo: 'Ataque Furtivo devastador e Golpes Ardilosos (envenenar, derrubar, recuar). Depende de Destreza: Barra e Remada.', recurso: 'Ação Ardilosa e Golpe de Sorte', inicio: { arma: 'rapieira', armadura: 'couro', escudo: null } }),
+  mago: K({ id: 'mago', nome: 'Mago', dado: 6, prim: 'INT', sec: 'CON', emoji: '🔮', arm: 0, escudo: false, conj: 'INT', cores: { t: '#3a5fb8', T: '#223a78', h: '#d8d8e8' },
+    resumo: 'Conjurador arcano com grimório: aprende magias novas a cada nível e prepara as do dia. Poder vem de Inteligência (estudo).', recurso: 'Espaços de Magia e Recuperação Arcana', inicio: { arma: 'cajado', armadura: null, escudo: null } }),
+  clerigo: K({ id: 'clerigo', nome: 'Clérigo', dado: 8, prim: 'SAB', sec: 'CON', emoji: '✨', arm: 2, escudo: true, conj: 'SAB', cores: { t: '#e8e0c8', T: '#a89c6a', h: '#8a5a2a' },
+    resumo: 'Cura e dano sagrado, Canalizar Divindade (Centelha Divina, Expulsar Mortos-Vivos). Poder vem de Sabedoria: constância.', recurso: 'Espaços de Magia e Canalizar Divindade', inicio: { arma: 'maca', armadura: 'camisaoMalha', escudo: 'escudo' } }),
+  paladino: K({ id: 'paladino', nome: 'Paladino', dado: 10, prim: 'FOR', sec: 'CAR', emoji: '🛡️', arm: 3, escudo: true, conj: 'CAR', cores: { t: '#d8b43a', T: '#8a6d12', h: '#4a2e18' },
+    resumo: 'Guerreiro sagrado: Mãos Consagradas, Destruição Divina e auras. Beneficia-se de Força e Ombros (Carisma).', recurso: 'Espaços de Magia, Mãos Consagradas, Canalizar Divindade', inicio: { arma: 'espadaLonga', armadura: 'camisaoMalha', escudo: 'escudo' } }),
+  bardo: K({ id: 'bardo', nome: 'Bardo', dado: 8, prim: 'CAR', sec: 'DES', emoji: '🎻', arm: 1, escudo: false, conj: 'CAR', cores: { t: '#7a2a6a', T: '#4a1840', h: '#c9a24a' },
+    resumo: 'Conjurador versátil: Inspiração de Bardo, Palavras de Interrupção e Segredos Mágicos de outras listas. Carisma (ombros) e Destreza.', recurso: 'Inspiração de Bardo e Espaços de Magia', inicio: { arma: 'rapieira', armadura: 'couro', escudo: null } }),
+  druida: K({ id: 'druida', nome: 'Druida', dado: 8, prim: 'SAB', sec: 'CON', emoji: '🌿', arm: 2, escudo: true, conj: 'SAB', cores: { t: '#3d6b35', T: '#24421f', h: '#6a4a2a' },
+    resumo: 'Magia da natureza e Forma Selvagem (lobo, urso, aranha gigante). Círculo da Terra com magias do bioma. Sabedoria: constância.', recurso: 'Forma Selvagem e Espaços de Magia', inicio: { arma: 'cajado', armadura: 'couro', escudo: 'escudo' } }),
+  monge: K({ id: 'monge', nome: 'Monge', dado: 8, prim: 'DES', sec: 'SAB', emoji: '👊', arm: 0, escudo: false, conj: null, cores: { t: '#b8862e', T: '#7a561a', h: '#2b1a10' },
+    resumo: 'Artes Marciais sem armadura: Rajada de Golpes, Golpe Atordoante e Desviar Ataques com Pontos de Foco. Destreza e Sabedoria.', recurso: 'Pontos de Foco', inicio: { arma: 'cajado', armadura: null, escudo: null } }),
+  patrulheiro: K({ id: 'patrulheiro', nome: 'Patrulheiro', dado: 10, prim: 'DES', sec: 'SAB', emoji: '🏹', arm: 2, escudo: true, conj: 'SAB', cores: { t: '#4a5a2a', T: '#2c3618', h: '#5a3a1e' },
+    resumo: 'Caçador com Marca do Caçador grátis, Presa do Caçador e magia da natureza. Destreza e Sabedoria.', recurso: 'Marca do Caçador e Espaços de Magia', inicio: { arma: 'arcoLongo', armadura: 'couroBatido', escudo: null } }),
+  feiticeiro: K({ id: 'feiticeiro', nome: 'Feiticeiro', dado: 6, prim: 'CAR', sec: 'CON', emoji: '🔥', arm: 0, escudo: false, conj: 'CAR', cores: { t: '#8a2a1a', T: '#541810', h: '#d8a83a' },
+    resumo: 'Magia inata: Pontos de Feitiçaria e Metamagia (acelerar, gêmea, cuidadosa…). Linhagem dracônica. Carisma e Constituição.', recurso: 'Pontos de Feitiçaria e Espaços de Magia', inicio: { arma: 'adaga', armadura: null, escudo: null } }),
+  bruxo: K({ id: 'bruxo', nome: 'Bruxo', dado: 8, prim: 'CAR', sec: 'CON', emoji: '👁️', arm: 1, escudo: false, conj: 'CAR', cores: { t: '#3a1f4a', T: '#22122c', h: '#7a2a2a' },
+    resumo: 'Pacto com um Ínfero: Raio Místico, Invocações Místicas e espaços de pacto que voltam no descanso curto. Carisma.', recurso: 'Magia de Pacto (descanso curto) e Arcanum Místico', inicio: { arma: 'adaga', armadura: 'couro', escudo: null } }),
 };
+const curto = (t) => { const x = String(t || '').split('\n')[0]; return x.length > 200 ? x.slice(0, 197).replace(/\s+\S*$/, '') + '…' : x; };
+for (const [id, c] of Object.entries(CLASSES)) Object.defineProperty(c, 'feats', { get: () => C5.caracteristicas(id, 0, 20).map((f) => [f.L, f.n + (f.sub ? ' ◆' : ''), curto(f.d)]) });
 
-// ---------- Recursos diários por classe/nível ----------
-export function recursosMax(clsId, L) {
-  const c = CLASSES[clsId];
-  const r = { slots: [], cont: {} };
-  if (clsId === 'mago' || clsId === 'clerigo') r.slots = [...SLOTS_CHEIO[L - 1]];
-  if (clsId === 'paladino') r.slots = [...SLOTS_MEIO[L - 1]];
-  if (clsId === 'guerreiro') r.cont = { folego: 2, surto: L >= 17 ? 2 : L >= 2 ? 1 : 0, indomavel: L >= 17 ? 3 : L >= 13 ? 2 : L >= 9 ? 1 : 0 };
-  if (clsId === 'barbaro') r.cont = { furia: [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 99][L - 1] };
-  if (clsId === 'ladino') r.cont = { ardil: 3 + L, sorte: L >= 20 ? 1 : 0 };
-  if (clsId === 'mago') r.cont = { recup: 1, assinatura: L >= 20 ? 1 : 0 };
-  if (clsId === 'clerigo') r.cont = { canal: L >= 18 ? 3 : L >= 6 ? 2 : L >= 2 ? 1 : 0 };
-  if (clsId === 'paladino') r.cont = { maos: 5 * L, canal: L >= 3 ? 1 : 0 };
+// ---------- Recursos diários por classe/nível (SRD 5.2) ----------
+// M: modificadores de atributo do herói (alguns usos dependem de CAR/SAB); e: escolhas de classe
+export function recursosMax(clsId, L, M = {}, e = {}) {
+  const r = { slots: C5.slotsDe(clsId, L), cont: {} }; const es = (k) => C5.esc(clsId, k, L); const t = (en) => C5.tem(clsId, L, en); const m = (a) => Math.max(1, M[a] || 0);
+  if (clsId === 'barbaro') r.cont = { furia: es('escala'), intimid: t('Intimidating Presence') ? 1 : 0 };
+  if (clsId === 'bardo') r.cont = { insp: m('CAR') };
+  if (clsId === 'bruxo') { r.cont = { astucia: t('Magical Cunning') ? 1 : 0, sorteT: t("Dark One's Own Luck") ? m('CAR') : 0, inferno: t('Hurl Through Hell') ? 1 : 0 }; for (const [nv, c] of C5.ARCANUM) if (L >= nv) r.cont['arc' + c] = 1; }
+  if (clsId === 'clerigo') r.cont = { canal: es('channel-divinity'), intervencao: t('Divine Intervention') ? 1 : 0 };
+  if (clsId === 'druida') r.cont = { forma: es('wild-shape-uses'), recupNat: t('Natural Recovery') ? 1 : 0 };
+  if (clsId === 'feiticeiro') r.cont = { pf: es('points'), inata: 2 };
+  if (clsId === 'guerreiro') r.cont = { folego: es('second-wind'), surto: L >= 17 ? 2 : L >= 2 ? 1 : 0, indomavel: L >= 17 ? 3 : L >= 13 ? 2 : L >= 9 ? 1 : 0 };
+  if (clsId === 'ladino') r.cont = { sorte: L >= 20 ? 1 : 0 };
+  if (clsId === 'mago') r.cont = { recup: 1, assinatura: L >= 20 ? 2 : 0, sobrecarga: t('Overchannel') ? 1 : 0 };
+  if (clsId === 'monge') r.cont = { foco: es('focus'), metab: t('Uncanny Metabolism') ? 1 : 0, integridade: t('Wholeness of Body') ? m('SAB') : 0 };
+  if (clsId === 'paladino') r.cont = { maos: 5 * L, canal: es('channel-divinity'), smiteGratis: L >= 2 ? 1 : 0, nimbo: L >= 20 ? 1 : 0 };
+  if (clsId === 'patrulheiro') r.cont = { marca: es('escala'), incansavel: t('Tireless') ? m('SAB') : 0, veu: t("Nature's Veil") ? m('SAB') : 0 };
+  if (e && e.epica === 'recordar') r.cont.recordar = 1; if (e && e.epica === 'destino') r.cont.destino = 1;
   return r;
+}
+// Descanso curto (2×/dia): devolve o que o SRD recupera num descanso curto
+export function recursosDescansoCurto(clsId, L, rec, max) {
+  const c = rec.cont, mx = max.cont; const enche = (k) => { if (mx[k] != null) c[k] = mx[k]; }; const mais1 = (k) => { if (mx[k] != null) c[k] = Math.min(mx[k], (c[k] || 0) + 1); };
+  if (clsId === 'bruxo') rec.slots = max.slots.slice();
+  if (clsId === 'monge') enche('foco'); if (clsId === 'guerreiro') { mais1('folego'); enche('surto'); }
+  if (clsId === 'clerigo' || clsId === 'paladino') mais1('canal'); if (clsId === 'druida') mais1('forma'); if (clsId === 'barbaro') mais1('furia');
+  if (clsId === 'bardo' && L >= 5) enche('insp'); if (clsId === 'feiticeiro' && L >= 5) c.pf = Math.min(mx.pf, (c.pf || 0) + Math.floor(L / 2));
+  return rec;
 }
 // aplica fator de restauração (nutrição) a um máximo
 export function recursosComFator(max, f) {
@@ -172,6 +151,7 @@ export const MAGIAS = {
 };
 for (const m of MAGIAS_SRD) if (!MAGIAS[m.id]) MAGIAS[m.id] = { ...m, srd: 1 };
 for (const m of MAGIAS_SRD2) if (!MAGIAS[m.id]) MAGIAS[m.id] = { ...m, srd: 1 }; // magias do SRD 5.1 (dano, cura, controle, buffs)
+for (const [id, cls] of Object.entries(LISTAS_MAO)) if (MAGIAS[id]) { MAGIAS[id].cls = cls; MAGIAS[id].en = EN_MAO[id]; } // listas de classe do SRD para as 12 classes
 
 // ---------- Equipamento (nomes pt-BR do SRD) ----------
 // arma: dado, acu (acuidade), dist (distância), duas (duas mãos), mag (+bônus)

@@ -1,0 +1,210 @@
+/* =====================================================================
+   v21 — Interface em metal que acompanha a Inércia (estilo BG3: painéis escuros, molduras de metal, serifa, ouro/prata discretos).
+   Inércia alta: ferro rachado e enferrujado, lascado nas bordas. Inércia zero: prata polida e gravada.
+   As texturas (--m-placa, --m-moldura, --m-fina) e cores (--m-*) vêm de js/hudmetal.js.
+   ===================================================================== */
+:root { --m-placa: none; --m-moldura: none; --m-fina: none; --m-claro: #a3a3a6; --m-medio: #66666b; --m-escuro: #2d2d32; --m-acento: #d9b26e; --m-titulo: #d2cec6; --m-texto: #d2cec6; --m-suave: #8e8a84; --m-serif: 'Cinzel', 'Trajan Pro', Georgia, 'Palatino Linotype', 'Book Antiqua', Palatino, serif; }
+body.metal { --texto: var(--m-texto); --suave: var(--m-suave); --ouro: var(--m-acento); --borda: var(--m-medio); }
+
+/* moldura reutilizável */
+body.metal .m-moldura, body.metal #hud, body.metal .painel-caixa, body.metal .dialogo-caixa, body.metal .popup-caixa, body.metal #toast, body.metal .bt-infobox {
+  border-style: solid; border-color: transparent; border-image-source: var(--m-moldura); border-image-slice: 22; border-image-repeat: round; }
+
+/* ---------- HUD superior ---------- */
+body.metal #hud { background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.45)), var(--m-placa); border-width: 0 0 9px; border-image-width: 0 0 11px; border-image-outset: 0; padding: calc(5px + env(safe-area-inset-top)) calc(9px + env(safe-area-inset-right)) 3px calc(9px + env(safe-area-inset-left)); font-family: var(--m-serif); font-size: 11.5px; color: var(--m-texto); box-shadow: 0 4px 10px rgba(0,0,0,.6); }
+body.metal #hud .id { color: var(--m-titulo); letter-spacing: .03em; text-shadow: 0 1px 0 #000; }
+body.metal #hud .nv { background: radial-gradient(circle at 40% 30%, var(--m-claro), var(--m-medio) 60%, var(--m-escuro)); color: #0c0a0a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-escuro), inset 0 1px 0 rgba(255,255,255,.35); border-radius: 3px; font-family: var(--m-serif); text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+body.metal .barra { background: #070606; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-medio), inset 0 2px 4px rgba(0,0,0,.8); border-radius: 2px; height: 11px; }
+body.metal .barra i { background: linear-gradient(#e07a3a, #8a3412); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+body.metal .barra.hp i { filter: saturate(.75) brightness(.82); background-image: linear-gradient(rgba(255,255,255,.25), rgba(0,0,0,.35)) !important; }
+body.metal #hud .chip { background: linear-gradient(rgba(255,255,255,.05), rgba(0,0,0,.4)), #0d0b0a; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-medio), inset 0 1px 0 rgba(255,255,255,.08); border-radius: 3px; color: var(--m-titulo); font-family: var(--m-serif); }
+body.metal .barra.xp i { background: linear-gradient(var(--m-claro), var(--m-medio)); }
+body.metal .barra span { font-family: var(--m-serif); font-size: 9px; letter-spacing: .04em; }
+
+/* ---------- Controles (joystick, A/B, menu) ---------- */
+body.metal #controles { border-image: none; border: 0; }
+body.metal .btn-menu { background: radial-gradient(circle at 40% 25%, var(--m-claro), var(--m-medio) 55%, var(--m-escuro)); color: #120e0c; border: 1px solid #000; border-radius: 4px; box-shadow: 0 0 0 2px var(--m-escuro), 0 3px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.4); font-family: var(--m-serif); text-shadow: 0 1px 0 rgba(255,255,255,.3); }
+body.metal .botoes button { border: 2px solid var(--m-escuro); box-shadow: 0 0 0 2px var(--m-medio), 0 0 0 4px #000, inset -4px -4px 8px rgba(0,0,0,.55), inset 3px 3px 6px rgba(255,255,255,.22); background: radial-gradient(circle at 38% 30%, #b84a3a, #6a1a12 70%); font-family: var(--m-serif); }
+body.metal .botoes #btn-b { background: radial-gradient(circle at 38% 30%, #4a6a9a, #1a2a4a 70%); }
+body.metal .an-base { border-color: var(--m-medio); background: radial-gradient(circle at 50% 45%, rgba(40,38,40,.45), rgba(8,8,10,.6) 70%); box-shadow: inset 0 0 18px rgba(0,0,0,.6), 0 0 0 2px rgba(0,0,0,.6); }
+
+/* ---------- Toast e popups ---------- */
+body.metal #toast { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), var(--m-placa); border-width: 8px; border-image-width: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.7); font-family: var(--m-serif); color: var(--m-texto); }
+body.metal #popup { background: radial-gradient(ellipse at 50% 45%, rgba(10,8,8,.6), rgba(0,0,0,.92)); }
+body.metal .popup-caixa { background: linear-gradient(rgba(0,0,0,.2), rgba(0,0,0,.45)), var(--m-placa); border-width: 16px; border-image-width: 20px; box-shadow: 0 10px 40px rgba(0,0,0,.85); font-family: var(--m-serif); color: var(--m-texto); }
+body.metal .popup-caixa h2 { color: var(--m-titulo); text-shadow: 0 2px 0 #000, 0 0 14px rgba(0,0,0,.8); font-variant: small-caps; }
+
+/* ---------- Diálogo ---------- */
+body.metal .dialogo-caixa { background: linear-gradient(rgba(0,0,0,.25), rgba(0,0,0,.5)), var(--m-placa); color: var(--m-texto); border-width: 14px; border-image-width: 18px; box-shadow: 0 8px 26px rgba(0,0,0,.8); font-family: var(--m-serif); padding: 8px 10px 12px; }
+body.metal .dialogo-txt { font-family: Georgia, 'Palatino Linotype', serif; font-size: 14.5px; line-height: 1.5; color: var(--m-texto); text-shadow: 0 1px 0 #000; }
+body.metal .dialogo-nome { top: -26px; background: linear-gradient(var(--m-claro), var(--m-medio) 55%, var(--m-escuro)); color: #0c0a0a; border: 1px solid #000; border-radius: 3px; box-shadow: 0 2px 6px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.4); font-family: var(--m-serif); letter-spacing: .06em; font-variant: small-caps; text-shadow: 0 1px 0 rgba(255,255,255,.25); }
+body.metal .dialogo-opcoes button { background: linear-gradient(rgba(255,255,255,.04), rgba(0,0,0,.35)), rgba(10,9,9,.75); color: var(--m-texto); border: 1px solid var(--m-escuro); border-left: 3px solid var(--m-medio); border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.7); font-family: Georgia, serif; font-weight: 700; }
+body.metal .dialogo-opcoes button:active, body.metal .dialogo-opcoes button:hover { border-left-color: var(--m-acento); background: linear-gradient(90deg, rgba(255,255,255,.1), rgba(0,0,0,.3)); color: var(--m-titulo); }
+body.metal .dialogo-opcoes button small { color: var(--m-suave); opacity: 1; }
+/* retratos sem fundo: só a figura, contra a placa */
+body.metal .dialogo-caixa.com-retrato .dialogo-retrato { background: none; border: 0; box-shadow: none; bottom: 4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.9)); }
+
+/* ---------- Painéis comuns ---------- */
+body.metal #painel { background: radial-gradient(ellipse at 50% 40%, rgba(12,10,10,.6), rgba(0,0,0,.9)); }
+body.metal .painel-caixa { background: linear-gradient(rgba(0,0,0,.18), rgba(0,0,0,.4)), var(--m-placa); border-width: 14px 14px 0; border-image-width: 18px 18px 0; box-shadow: 0 -6px 24px rgba(0,0,0,.8); }
+body.metal .painel-topo { background: transparent; border-bottom: 1px solid var(--m-escuro); box-shadow: 0 1px 0 rgba(255,255,255,.05); }
+body.metal .painel-topo h2 { font-family: var(--m-serif); color: var(--m-titulo); font-variant: small-caps; letter-spacing: .08em; text-shadow: 0 2px 0 #000; }
+body.metal .fechar { background: radial-gradient(circle at 40% 30%, #a83a2a, #5a120a); color: #f2e2d0; border: 1px solid #000; border-radius: 50%; box-shadow: 0 0 0 2px var(--m-medio), 0 2px 5px rgba(0,0,0,.6); }
+body.metal #painel-corpo { color: var(--m-texto); }
+body.metal #painel-corpo h3 { font-family: var(--m-serif); color: var(--m-acento); font-variant: small-caps; text-transform: none; letter-spacing: .06em; font-size: 15px; border-bottom: 1px solid var(--m-escuro); padding-bottom: 2px; }
+body.metal .card, body.metal .tile { background: linear-gradient(rgba(255,255,255,.025), rgba(0,0,0,.25)), rgba(6,5,5,.55); border: 1px solid var(--m-escuro); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05), 0 2px 6px rgba(0,0,0,.4); border-radius: 2px; color: var(--m-texto); }
+body.metal .card h4 { font-family: var(--m-serif); color: var(--m-titulo); letter-spacing: .02em; }
+body.metal .btn { font-family: var(--m-serif); background: linear-gradient(var(--m-medio), var(--m-escuro)); color: var(--m-titulo); border: 1px solid #000; border-radius: 3px; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.4), 0 2px 0 #000; text-shadow: 0 1px 0 #000; letter-spacing: .03em; }
+body.metal .btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 0 0 #000; }
+body.metal .btn.pri { background: linear-gradient(#a8442a, #5a1a0c); color: #f6e4d0; }
+body.metal .btn.ok { background: linear-gradient(#4a7a3a, #1e3a16); color: #e8f4e0; }
+body.metal .btn.ruim { background: linear-gradient(#8a2a22, #3e0c08); color: #f6dcd6; }
+body.metal input, body.metal select, body.metal textarea { background: rgba(4,4,4,.7); color: var(--m-texto); border: 1px solid var(--m-escuro); box-shadow: inset 0 2px 4px rgba(0,0,0,.7); border-radius: 2px; }
+body.metal input:focus, body.metal select:focus, body.metal textarea:focus { outline: 1px solid var(--m-acento); }
+body.metal .tag { border: 1px solid #000; border-radius: 2px; font-family: var(--m-serif); color: #f0e8dc; text-shadow: 0 1px 0 #000; }
+body.metal .prog { background: #060505; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-escuro); border-radius: 1px; height: 9px; }
+body.metal .prog i { background: linear-gradient(#d0742a, #7a2e0c); }
+body.metal .prog.ok i { background: linear-gradient(#5a9a40, #24501a); }
+
+/* conversão automática dos fundos claros de papiro (v7) para placas escuras */
+body.metal .pp-sub { border-color: var(--m-escuro); }
+body.metal .papiro h3, body.metal .diario h3, body.metal .papiro #painel-corpo h3, body.metal .diario #painel-corpo h3 { border-color: var(--m-escuro); }
+body.metal .papiro .chip, body.metal .diario .chip { border-color: var(--m-escuro); }
+body.metal .papiro .prog, body.metal .diario .prog { border-color: var(--m-escuro); }
+body.metal .papiro .lista-item, body.metal .diario .lista-item { border-color: var(--m-escuro); }
+body.metal .papiro input, body.metal .papiro select, body.metal .papiro textarea, body.metal .diario input, body.metal .diario select, body.metal .diario textarea { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .papiro .abas button, body.metal .diario .abas button { border-color: var(--m-escuro); }
+body.metal .papiro .dica, body.metal .diario .dica { border-color: var(--m-escuro); }
+body.metal .fc-pedestal { border-color: var(--m-escuro); }
+body.metal .det { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .det-ic { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .det-desc { color: var(--m-texto); }
+body.metal .papiro .atr > div, body.metal .diario .atr > div { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .mp-mapa canvas { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .mp-cap { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .mp-q { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .qd { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .qd-res { color: var(--m-texto); }
+body.metal .qd-pass .at { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .pe-card { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .pe-card:hover { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .pe-card.sel { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .pe-mini { border-color: var(--m-escuro); }
+body.metal .pe-sec h4 { border-color: var(--m-escuro); }
+body.metal .pe-sec blockquote { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .pe-trava { border-color: var(--m-escuro); }
+body.metal .pe-mem li { border-color: var(--m-escuro); }
+body.metal .gl-mon { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); border-color: var(--m-escuro); }
+body.metal .gl-mon:hover { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .gl-mon.sel { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .gl-k { color: var(--m-texto); }
+body.metal .dr-canto { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .dr-esq, body.metal .dr-dir { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .dr-rod { border-color: var(--m-escuro); }
+body.metal .dr .dr-conteudo .card { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .dr-data { border-color: var(--m-escuro); }
+body.metal .dr-ret { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .dr-dia li { border-color: var(--m-escuro); }
+body.metal .dr-trip span { border-color: var(--m-escuro); }
+body.metal .dr-dica { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .dr-vira .verso { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .vt-esq { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .vt-x { border-color: var(--m-escuro); }
+body.metal .vt-det .det { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.28)), rgba(6,5,5,.55); }
+body.metal .vt-pips i { border-color: var(--m-escuro); }
+body.metal .vt-cx-b { border-color: var(--m-escuro); }
+/* ---------- Menu de pausa (antes papiro) → placa de metal, abas em metal ---------- */
+body.metal #painel.papiro, body.metal #painel.diario { --texto: var(--m-texto); --suave: var(--m-suave); --tinta: var(--m-texto); --sel: var(--m-acento); --fundo: #141212; --fundo2: #1c1918; --fundo3: #262220; --borda: var(--m-medio); --ouro: var(--m-acento); --brasa: #c0603a;
+  background: radial-gradient(ellipse at 50% 40%, rgba(12,10,10,.55), rgba(0,0,0,.94)); }
+body.metal .pp-folha { clip-path: none; background: linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.42)), var(--m-placa); color: var(--m-texto);
+  border: 16px solid transparent; border-image: var(--m-moldura) 22 / 20px round; box-shadow: inset 0 0 60px rgba(0,0,0,.7); filter: drop-shadow(0 10px 22px rgba(0,0,0,.85)); }
+body.metal .pp-rolo { display: none; }
+body.metal .pp { padding: 6px 0; }
+body.metal .pp-cab { padding: 10px 14px 4px; }
+body.metal .pp-cab h2 { font-family: var(--m-serif); color: var(--m-titulo); text-shadow: 0 2px 0 #000, 0 0 18px rgba(0,0,0,.9); letter-spacing: .1em; }
+body.metal .pp-cab h2 small { color: var(--m-suave); font-family: Georgia, serif; }
+body.metal .pp-selo { background: radial-gradient(circle at 40% 30%, var(--m-claro), var(--m-medio) 55%, var(--m-escuro)); color: #0c0a0a; box-shadow: 0 0 0 2px #000, 0 3px 8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.4); text-shadow: 0 1px 0 rgba(255,255,255,.3); }
+body.metal .pp-orna { margin: 0 14px; background: linear-gradient(90deg, transparent, var(--m-medio) 18%, var(--m-medio) 82%, transparent) center / 100% 1px no-repeat; }
+body.metal .pp-orna::after { color: var(--m-acento); background: transparent; text-shadow: 0 0 6px #000, 0 0 2px #000; }
+body.metal .pp-conteudo { padding: 6px 14px 20px; scrollbar-color: var(--m-medio) transparent; }
+body.metal .pp-marca, body.metal .dr-marca { background: linear-gradient(90deg, rgba(0,0,0,.5), transparent 30%), linear-gradient(var(--m-medio), var(--m-escuro)); border: 1px solid #000; border-left: 0; border-radius: 0 6px 6px 0; color: var(--m-titulo); font-family: var(--m-serif); box-shadow: 3px 3px 8px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.2); }
+body.metal .pp-marca.sel, body.metal .dr-marca.sel { background: linear-gradient(90deg, rgba(0,0,0,.4), transparent 30%), linear-gradient(var(--m-claro), var(--m-medio)); color: #0c0a0a; text-shadow: 0 1px 0 rgba(255,255,255,.35); box-shadow: 4px 4px 10px rgba(0,0,0,.75), inset -3px 0 0 var(--cor, var(--m-acento)); }
+body.metal .pp-marca .em { filter: drop-shadow(0 1px 1px #000); }
+body.metal .pp-sub { border-bottom-color: var(--m-escuro); }
+body.metal .pp-sub button { font-family: var(--m-serif); color: var(--m-suave); }
+body.metal .pp-sub button.sel { color: var(--m-titulo); border-bottom-color: var(--m-acento); }
+body.metal .papiro .card, body.metal .diario .card, body.metal .papiro .tile, body.metal .diario .tile { background: linear-gradient(rgba(255,255,255,.03), rgba(0,0,0,.3)), rgba(6,5,5,.55); border: 1px solid var(--m-escuro); box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.05); color: var(--m-texto); }
+body.metal .papiro .card h4, body.metal .diario .card h4 { font-family: var(--m-serif); color: var(--m-titulo); }
+body.metal .papiro h3, body.metal .diario h3, body.metal .papiro #painel-corpo h3, body.metal .diario #painel-corpo h3 { font-family: var(--m-serif); color: var(--m-acento); border-bottom-color: var(--m-escuro); }
+body.metal .papiro .btn, body.metal .diario .btn, body.metal .vitrine .btn { font-family: var(--m-serif); background: linear-gradient(var(--m-medio), var(--m-escuro)); color: var(--m-titulo); border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 2px 0 #000; }
+body.metal .papiro .btn.pri, body.metal .diario .btn.pri, body.metal .vitrine .btn.pri { background: linear-gradient(#a8442a, #5a1a0c); color: #f6e4d0; }
+body.metal .papiro .btn.ok, body.metal .diario .btn.ok, body.metal .vitrine .btn.ok { background: linear-gradient(#4a7a3a, #1e3a16); }
+body.metal .papiro .chip, body.metal .diario .chip { background: rgba(0,0,0,.4); border-color: var(--m-escuro); color: var(--m-texto); font-family: Georgia, serif; }
+body.metal .papiro .prog, body.metal .diario .prog { background: #060505; border-color: #000; box-shadow: 0 0 0 1px var(--m-escuro); }
+body.metal .papiro input, body.metal .papiro select, body.metal .papiro textarea, body.metal .diario input, body.metal .diario select, body.metal .diario textarea { background: rgba(4,4,4,.7); color: var(--m-texto); border-color: var(--m-escuro); font-family: Georgia, serif; }
+body.metal .papiro .abas button, body.metal .diario .abas button { background: rgba(0,0,0,.35); color: var(--m-suave); border-color: var(--m-escuro); font-family: var(--m-serif); }
+body.metal .papiro .abas button.sel, body.metal .diario .abas button.sel { background: linear-gradient(var(--m-claro), var(--m-medio)); color: #0c0a0a; }
+body.metal .papiro .lista-item, body.metal .diario .lista-item { border-bottom-color: var(--m-escuro); }
+body.metal .papiro .gold, body.metal .diario .gold { color: var(--m-acento); } body.metal .papiro .verm, body.metal .diario .verm { color: #d45a48; }
+body.metal .papiro .dica, body.metal .diario .dica { background: rgba(60,100,50,.18); border-color: rgba(90,140,70,.5); }
+body.metal .papiro .aviso, body.metal .diario .aviso { background: rgba(140,40,30,.2); border-color: rgba(170,60,40,.55); }
+
+/* ---------- Batalha: hotbar ---------- */
+body.metal .bt-infobox { background: linear-gradient(rgba(0,0,0,.3), rgba(0,0,0,.5)), var(--m-placa); border-width: 6px; border-image-width: 8px; font-family: Georgia, serif; }
+body.metal .bt-btn { background: linear-gradient(rgba(255,255,255,.05), rgba(0,0,0,.35)), #141212; border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-escuro), inset 0 1px 0 rgba(255,255,255,.06); border-radius: 3px; font-family: var(--m-serif); color: var(--m-texto); }
+body.metal .bt-btn.sel { background: linear-gradient(var(--m-claro), var(--m-medio)); color: #0c0a0a; } body.metal .bt-btn.sel small { color: #1a1614; }
+body.metal .hb-slot { border-radius: 4px !important; border: 1px solid #000 !important; box-shadow: 0 0 0 1px var(--m-medio), inset 0 0 8px rgba(0,0,0,.8) !important; background: radial-gradient(circle at 50% 40%, #221e1c, #0a0908) !important; }
+body.metal #bt-ordem .ord .of { box-shadow: 0 0 0 1px var(--m-medio), 0 2px 5px rgba(0,0,0,.7); }
+
+/* ---------- elementos novos v21 ---------- */
+.prev-serie { margin: 6px 0 2px; padding: 6px 8px; border: 1px solid var(--m-escuro, #444); background: rgba(0,0,0,.35); border-radius: 2px; font-size: 12px; line-height: 1.45; }
+.prev-serie .ref-cd { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 2px 0 4px; }
+.prev-serie .cd { padding: 1px 6px; border-radius: 2px; border: 1px solid rgba(0,0,0,.7); font-family: var(--m-serif); font-size: 11px; white-space: nowrap; color: #f0e8dc; text-shadow: 0 1px 0 #000; }
+.cd-aquec { background: #3a3a3a; } .cd-facil { background: #2e5a2a; } .cd-medio { background: #6a5a1e; } .cd-dificil { background: #7a3412; } .cd-mortal { background: #6a1010; }
+.prev-serie .cd.at { outline: 2px solid var(--m-acento, #d9b26e); outline-offset: 1px; }
+.prev-serie .cd i { font-style: normal; margin-left: 5px; opacity: .9; }
+.prev-xp b[class^="cd-"] { padding: 0 5px; border-radius: 2px; color: #f0e8dc; }
+.prev-xp { font-family: var(--m-serif); color: var(--m-acento, #d9b26e); font-weight: 700; }
+.gr-card { display: flex; gap: 10px; align-items: center; }
+.gr-ret { flex: none; width: 64px; height: 72px; filter: drop-shadow(0 2px 3px #000); }
+.gr-ret canvas { width: 100%; height: 100%; }
+.gr-txt { flex: 1; min-width: 0; }
+.qd-dif { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 2px; font-size: 10.5px; font-family: var(--m-serif); border: 1px solid #000; color: #f0e8dc; text-shadow: 0 1px 0 #000; }
+.dif-trivial { background: #3a3a3a; } .dif-adequada { background: #2e5a2a; } .dif-perigosa { background: #7a4a12; } .dif-mortal { background: #6a1010; }
+
+/* ---------- celular: escala menor ---------- */
+@media (max-width: 760px) {
+  body.metal #hud { font-size: 10.5px; }
+  body.metal .pp-folha { border-width: 10px; border-image-width: 13px; }
+  body.metal .pp-cab { padding: 6px 8px 2px; } body.metal .pp-cab h2 { font-size: 17px; }
+  body.metal .pp-conteudo { padding: 4px 8px 16px; }
+  body.metal #painel.papiro #painel-corpo p, body.metal #painel.diario #painel-corpo p { font-size: 13.5px; }
+  body.metal .dialogo-caixa { border-width: 10px; border-image-width: 13px; }
+  body.metal .dialogo-txt { font-size: 13.5px; }
+  body.metal .card { padding: 8px; margin: 6px 0; }
+  body.metal .btn { padding: 8px 10px; font-size: 12px; }
+}
+
+/* aba de missões em metal */
+body.metal .qd { border: 1px solid var(--m-escuro); border-left-width: 5px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.6), 0 2px 6px rgba(0,0,0,.45); border-radius: 2px; }
+body.metal .qd.princ { border-left-color: #b88a2a; } body.metal .qd.sec { border-left-color: #3a6a9a; } body.metal .qd.trk { box-shadow: 0 0 0 1px var(--m-acento), 0 2px 8px rgba(0,0,0,.6); }
+body.metal .qd-tit b { font-family: var(--m-serif); color: var(--m-titulo); letter-spacing: .02em; } body.metal .qd-res { color: var(--m-suave); }
+body.metal .qd-pass .at { border-left: 2px solid var(--m-acento); }
+body.metal .mp-cap { border-left-color: var(--m-acento); color: var(--m-texto); }
+
+/* diálogo: narração e caixa de escolhas (estilo BG3: lista numerada sobre placa escura, tom da resposta em selo) */
+body.metal .dialogo-txt.narra { color: var(--m-suave); font-style: italic; }
+body.metal #dialogo .dialogo-opcoes { background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.55)), var(--m-placa); border: 12px solid transparent; border-image: var(--m-moldura) 22 / 15px round; box-shadow: 0 8px 22px rgba(0,0,0,.8); padding: 4px 6px; }
+body.metal .dialogo-opcoes button.op { color: var(--m-texto); font-family: Georgia, 'Palatino Linotype', serif; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,.06); text-shadow: 0 1px 0 #000; }
+body.metal .dialogo-opcoes button.op.sel { background: linear-gradient(90deg, rgba(255,255,255,.1), rgba(255,255,255,0)); color: var(--m-titulo); }
+body.metal .dialogo-opcoes button.op .cur { color: var(--m-acento); }
+body.metal .dialogo-opcoes button.op em { background: var(--m-medio); color: #0c0a0a; font-family: var(--m-serif); border-radius: 2px; }
+body.metal .dialogo-opcoes button.op small { color: var(--m-suave); opacity: 1; }
+/* combate: barra do herói e menu de ações */
+body.metal #bt-hero { background: linear-gradient(rgba(6,5,5,0), rgba(6,5,5,.94) 30%); }
+body.metal .bh-ret { border: 1px solid #000; box-shadow: 0 0 0 2px var(--m-medio), 0 2px 6px rgba(0,0,0,.7); background: radial-gradient(circle at 50% 35%, #2a2624, #0a0908); border-radius: 3px; }
+body.metal .bh-nome { font-family: var(--m-serif); color: var(--m-titulo); }
+body.metal .bh-hp { border: 1px solid #000; box-shadow: 0 0 0 1px var(--m-medio), inset 0 2px 4px rgba(0,0,0,.8); background: #060505; border-radius: 2px; }
+body.metal .bh-hp i { filter: saturate(.75) brightness(.85); }
+body.metal #bt-menu { background: linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,.6)), var(--m-placa); border-top: 0; border-image: var(--m-moldura) 22 / 11px 0 0 round; border-top-style: solid; border-top-width: 9px; }
+body.metal #bt-ordem .ord .of { border: 1px solid #000; background: radial-gradient(circle at 50% 35%, #2a2624, #0a0908 80%); border-radius: 4px; }

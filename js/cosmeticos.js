@@ -44,6 +44,12 @@ export const CORES_CLASSE = {
   mago: { roupa1: '#3a5fb8', roupa2: '#d8b43a', arm1: '#3a5fb8', arm2: '#d8b43a' },
   clerigo: { roupa1: '#e8e0c8', roupa2: '#a89c6a', arm1: '#e8e0c8', arm2: '#d8b43a' },
   paladino: { roupa1: '#d8b43a', roupa2: '#8a6d12', arm1: '#c0c6d4', arm2: '#d8b43a' },
+  bardo: { roupa1: '#7a2a6a', roupa2: '#c9a24a', arm1: '#5a3a22', arm2: '#c9a24a' },
+  druida: { roupa1: '#3d6b35', roupa2: '#6a4a2a', arm1: '#5a4a30', arm2: '#3d6b35' },
+  monge: { roupa1: '#b8862e', roupa2: '#5a3a22', arm1: '#b8862e', arm2: '#2b1a10' },
+  patrulheiro: { roupa1: '#4a5a2a', roupa2: '#5a3a1e', arm1: '#5a4a30', arm2: '#2c3618' },
+  feiticeiro: { roupa1: '#8a2a1a', roupa2: '#d8a83a', arm1: '#8a2a1a', arm2: '#d8a83a' },
+  bruxo: { roupa1: '#3a1f4a', roupa2: '#7a2a2a', arm1: '#22122c', arm2: '#7a2a2a' },
 };
 // Armaduras: kits por classe e categoria (leve, média, pesada, veste). 3 estilos cada, com 5 níveis de ornamento.
 // tipo: tecido/couro/pele/malha/escamas/placa · ombro: nenhum/redondo/pontudo/chifre/capuz · peito: liso/cintas/cruz/sol/runas ·
@@ -76,6 +82,17 @@ export const KITS = {
   },
 };
 
+Object.assign(KITS, {
+  bardo: { leve: [{ tipo: 'couro', ombro: 'redondo', peito: 'cintas', saia: 'longa', elmo: 'chapeu' }, { tipo: 'couro', ombro: 'nenhum', peito: 'liso', saia: 'curta', elmo: 'nenhum' }, { tipo: 'couro', ombro: 'redondo', peito: 'cruz', saia: 'tabardo', elmo: 'capuz' }] },
+  druida: { leve: [{ tipo: 'pele', ombro: 'chifre', peito: 'cintas', saia: 'longa', elmo: 'capuz' }, { tipo: 'couro', ombro: 'nenhum', peito: 'runas', saia: 'longa', elmo: 'nenhum' }, { tipo: 'pele', ombro: 'redondo', peito: 'liso', saia: 'longa', elmo: 'chifres' }],
+    media: [{ tipo: 'pele', ombro: 'chifre', peito: 'runas', saia: 'longa', elmo: 'capuz' }, { tipo: 'pele', ombro: 'redondo', peito: 'cintas', saia: 'longa', elmo: 'chifres' }, { tipo: 'escamas', ombro: 'nenhum', peito: 'runas', saia: 'longa', elmo: 'nenhum' }] },
+  monge: { veste: [{ tipo: 'tecido', ombro: 'nenhum', peito: 'cintas', saia: 'curta', elmo: 'nenhum' }, { tipo: 'tecido', ombro: 'nenhum', peito: 'liso', saia: 'longa', elmo: 'capuz' }, { tipo: 'tecido', ombro: 'redondo', peito: 'cruz', saia: 'curta', elmo: 'nenhum' }] },
+  patrulheiro: { leve: [{ tipo: 'couro', ombro: 'nenhum', peito: 'cintas', saia: 'longa', elmo: 'capuz' }, { tipo: 'couro', ombro: 'redondo', peito: 'liso', saia: 'curta', elmo: 'nenhum' }, { tipo: 'pele', ombro: 'redondo', peito: 'cintas', saia: 'curta', elmo: 'capuz' }],
+    media: [{ tipo: 'malha', ombro: 'redondo', peito: 'cintas', saia: 'longa', elmo: 'capuz' }, { tipo: 'escamas', ombro: 'nenhum', peito: 'liso', saia: 'curta', elmo: 'nenhum' }, { tipo: 'pele', ombro: 'chifre', peito: 'cintas', saia: 'longa', elmo: 'capuz' }] },
+  feiticeiro: { veste: [{ tipo: 'tecido', ombro: 'nenhum', peito: 'runas', saia: 'longa', elmo: 'nenhum' }, { tipo: 'tecido', ombro: 'redondo', peito: 'sol', saia: 'longa', elmo: 'capuz' }, { tipo: 'tecido', ombro: 'pontudo', peito: 'liso', saia: 'longa', elmo: 'coroa' }] },
+  bruxo: { veste: [{ tipo: 'tecido', ombro: 'pontudo', peito: 'runas', saia: 'longa', elmo: 'capuz' }, { tipo: 'tecido', ombro: 'nenhum', peito: 'liso', saia: 'longa', elmo: 'chifres' }, { tipo: 'tecido', ombro: 'redondo', peito: 'cruz', saia: 'longa', elmo: 'capuz' }],
+    leve: [{ tipo: 'couro', ombro: 'pontudo', peito: 'runas', saia: 'longa', elmo: 'capuz' }, { tipo: 'couro', ombro: 'nenhum', peito: 'cintas', saia: 'curta', elmo: 'nenhum' }, { tipo: 'couro', ombro: 'redondo', peito: 'liso', saia: 'longa', elmo: 'chifres' }] },
+});
 export function apPadrao(cls = 'guerreiro', raca = 'humano') {
   const R = RACAS[raca] || RACAS.humano; const cc = CORES_CLASSE[cls] || CORES_CLASSE.guerreiro;
   return {

@@ -1,3 +1,4 @@
+import { ico } from './icones.js';
 // Menu de pausa em papiro: Mapa (com missões rastreadas), Diário de Missões, Pessoas, Glossário, Herói, Crônica e Sistema.
 // O registro da vida real (treino, dieta, hábitos…) mora no Diário Pessoal (diario.js), aberto pela fita "Diário".
 import * as St from './store.js';
@@ -13,7 +14,10 @@ import { registrar, abrirPainel, painelDef, painelId, fecharPainel, rerender, es
 import { raridadeTag } from './uiutil.js';
 import { G } from './game.js';
 import * as Au from './audio.js';
+import * as Rc from './recrutas.js';
+import { apPadrao } from './cosmeticos.js';
 import { retrato, spritePessoa } from './pessoa.js';
+import { prontos, retratoDe, carregar } from './retratos.js';
 import { spriteMonstro } from './monstros.js';
 import { idToken } from './tokens.js';
 import { desenharMapaVale, alvosDaQuest, nomesDeLugar } from './mapaq.js';
@@ -29,8 +33,8 @@ let aba = 'mapa'; const sub = { missoes: 'andamento', glos: 'monstros' };
 let foco = null, todas = false, pessoaSel = null, monSel = null, itSel = null, lugSel = null, abrindo = false, trocou = false, zerarRolagem = false;
 const usados = new WeakSet();
 const ABAS = [
-  ['mapa', '🗺️', 'Mapa', '#2f6a8a'], ['missoes', '📜', 'Missões', '#8a2a1a'], ['pessoas', '👥', 'Pessoas', '#7a4a8a'], ['glos', '📖', 'Glossário', '#3a7a4a'],
-  ['heroi', '🛡️', 'Herói', '#a8742a'], ['cronica', '🕯️', 'Crônica', '#5a4a8a'], ['sistema', '⚙️', 'Sistema', '#5a5a5a'],
+  ['mapa', '🗺️', 'Mapa', '#2f6a8a'], ['missoes', '📜', 'Missões', '#8a2a1a'], ['pessoas', '👥', 'Pessoas', '#706a64'], ['glos', '📖', 'Glossário', '#3a7a4a'],
+  ['heroi', '🛡️', 'Herói', '#a8742a'], ['grupo', '⚔️', 'Grupo', '#6a5a3a'], ['cronica', '🕯️', 'Crônica', '#706a64'], ['sistema', '⚙️', 'Sistema', '#5a5a5a'],
 ];
 
 // ---------- bordas rasgadas do papiro (polígono fixo, em %) ----------
@@ -47,11 +51,15 @@ const RASGO = poligonoRasgado();
 
 // ---------- imagens de pessoas e monstros ----------
 const cacheRet = new Map();
+window.addEventListener('retratos-prontos', () => { cacheRet.clear(); if (painelId()) rerender(); });
 const visNpc = (pf) => ({ nivel: 6, capaC: '#8a2a1a', capaC2: '#5a1a10', ...pf.vis });
 export function imgPessoa(id, k = 4, busto = false) {
   const pf = NPC_PERFIL[id]; if (!pf) return null; const ch = `${id}|${k}|${busto}`; if (cacheRet.has(ch)) return cacheRet.get(ch);
-  let c; try { c = busto ? retrato(pf.ap, visNpc(pf), k) : spritePessoa(pf.ap, visNpc(pf), 'baixo', 'idle'); } catch (e) { return null; }
-  const u = { url: c.toDataURL(), w: c.width * (busto ? 1 : k), h: c.height * (busto ? 1 : k) }; cacheRet.set(ch, u); return u;
+  let c, u; try {
+    if (busto) { c = retrato(pf.ap, visNpc(pf), k); u = { url: c.toDataURL(), w: c.width, h: c.height }; }
+    else { const r = prontos() && retratoDe(pf.ap, visNpc(pf), 400, 460); if (r) { const W = 30 * k; u = { url: r.toDataURL('image/webp', 0.9), w: W, h: Math.round(W * 1.15), ilus: true }; } else { carregar(); c = spritePessoa(pf.ap, visNpc(pf), 'baixo', 'idle'); u = { url: c.toDataURL(), w: c.width * k, h: c.height * k }; } }
+  } catch (e) { return null; }
+  if (prontos()) cacheRet.set(ch, u); return u;
 }
 const imgHtml = (u, cls = '') => (u ? `<img class="${cls}" alt="" src="${u.url}" width="${u.w}" height="${u.h}">` : '');
 const tokMon = (id) => { const t = idToken({ id }); return t ? `assets/tokens/mon/${t}.webp` : null; };
@@ -76,13 +84,14 @@ const TITULOS = {
   missoes: () => ['Diário de Missões', `${Camp.ativas(S()).length} em andamento · ${Camp.feitas(S()).length} concluídas`],
   pessoas: () => ['Pessoas do Vale', `${conhecidos().length} conhecidos`],
   glos: () => ['Glossário', `${Object.keys(S().glos.mon).length} monstros · ${Object.keys(S().glos.it).length} itens`],
+  grupo: () => ['Grupo', `${Rc.ativos(S()).length + (S().companheiros || []).length}/${Rc.LIMITE_GRUPO} companheiros · sobem de nível com você`],
   heroi: () => ['Ficha do Herói', `${esc(S().heroi.nome)} · ${esc(CLASSES[S().heroi.cls].nome)} nível ${S().heroi.nivel}`],
   cronica: () => ['Crônica da Aventura', 'Moral, Maré da Inércia e capítulos'],
   sistema: () => ['Sistema', 'Perfil, metas, som e backup'],
 };
 function marcas(mobile) {
-  const n = Camp.ativas(S()).length; const bt = (k, em, nome, cor) => `<button class="pp-marca ${aba === k ? 'sel' : ''}" style="--cor:${cor}" data-act="pp-aba" data-k="${k}" aria-label="${nome}"><span class="em">${em}</span><span class="lb">${nome}</span>${k === 'missoes' && n ? `<i class="pt">${n}</i>` : ''}</button>`;
-  return ABAS.map(([k, em, nome, cor]) => bt(k, em, nome, cor)).join('') + `<button class="pp-marca diario" style="--cor:#5a3418" data-act="pp-diario" aria-label="Diário pessoal"><span class="em">📔</span><span class="lb">Diário</span></button>`;
+  const n = Camp.ativas(S()).length; const bt = (k, em, nome, cor) => `<button class="pp-marca ${aba === k ? 'sel' : ''}" style="--cor:${cor}" data-act="pp-aba" data-k="${k}" aria-label="${nome}"><span class="em">${ico(k) || em}</span><span class="lb">${nome}</span>${k === 'missoes' && n ? `<i class="pt">${n}</i>` : ''}</button>`;
+  return ABAS.map(([k, em, nome, cor]) => bt(k, em, nome, cor)).join('') + `<button class="pp-marca diario" style="--cor:#5a3418" data-act="pp-diario" aria-label="Diário pessoal"><span class="em">${ico('diario')}</span><span class="lb">Diário</span></button>`;
   void mobile;
 }
 
@@ -130,7 +139,7 @@ function cartaQuest(q) {
   }).join('');
   const prem = [rec.ouroK ? '💰 ouro' : '', rec.item ? `🎁 ${esc((ITENS[rec.item] || { nome: 'item' }).nome)}` : '', rec.lore ? '📖 página do diário de Nhor' : '', rec.reliquia ? '🔱 relíquia' : '', rec.moral ? '🏘️ moral da vila' : '', rec.leitura ? '🃏 leitura do Baralho' : ''].filter(Boolean);
   const onde = nomesDeLugar(q);
-  return `<div class="qd ${q.tipo === 'principal' ? 'princ' : 'sec'} ${feita ? 'feita' : ''} ${trk ? 'trk' : ''}"><div class="qd-cab"><span class="qd-ic">${feita ? '✔' : q.tipo === 'principal' ? '★' : '◆'}</span><div class="qd-tit"><b>${esc(q.titulo)}</b><small>${q.tipo === 'principal' ? 'Missão principal' : 'Missão secundária'} · pedida por ${esc(nomeNpc(q.npc))}${onde.length ? ` · 📍 ${esc(onde.join(' → '))}` : ''}</small></div></div>
+  return `<div class="qd ${q.tipo === 'principal' ? 'princ' : 'sec'} ${feita ? 'feita' : ''} ${trk ? 'trk' : ''}"><div class="qd-cab"><span class="qd-ic">${feita ? '✔' : q.tipo === 'principal' ? '★' : '◆'}</span><div class="qd-tit"><b>${esc(q.titulo)}</b><small>${q.tipo === 'principal' ? 'Missão principal' : 'Missão secundária'} · pedida por ${esc(nomeNpc(q.npc))}${onde.length ? ` · 📍 ${esc(onde.join(' → '))}` : ''}</small></div>${feita ? '' : (() => { const d = Camp.dificuldade(s, q); return `<span class="qd-dif dif-${d.id}" title="Dificuldade recomendada: nível ${q.nv}">Nv. ${q.nv} · ${d.nome}</span>`; })()}</div>
     <p class="qd-res">${esc(q.resumo)}</p><ul class="qd-pass">${passos}</ul>${prem.length ? `<p class="qd-rec peq"><b>Recompensa:</b> ${prem.join(' · ')}</p>` : ''}
     ${feita ? '' : `<div class="linha qd-bt"><button class="btn peq ${trk ? 'pri' : ''}" data-act="rastrear" data-id="${q.id}">${trk ? '📌 Rastreando' : '📍 Rastrear'}</button><button class="btn peq" data-act="ver-mapa" data-id="${q.id}">🗺️ Ver no mapa</button></div>`}</div>`;
 }
@@ -193,6 +202,21 @@ function detalhePessoa(id) {
     ${qs.length ? `<div class="pe-sec"><h4>Missões com ${esc(curto(id))}</h4>${qs.map((q) => `<div class="pe-q"><span>${estQ(q) === 'feita' ? '✔' : q.tipo === 'principal' ? '★' : '◆'}</span><b>${esc(q.titulo)}</b><small>${estQ(q) === 'feita' ? 'concluída' : 'em andamento'}</small></div>`).join('')}</div>` : ''}
     <div class="pe-sec"><h4>O que vocês viveram</h4>${mem.length ? `<ul class="pe-mem">${mem.map((x) => `<li><small>${dataBr(x.d)}</small> ${esc(x.t)}</li>`).join('')}</ul>` : '<p class="suave">Nada registrado ainda. Converse, ajude, presenteie: cada gesto vira uma lembrança aqui.</p>'}</div>${comerc}</div>`;
 }
+// v21: grupo — companheiros ativos e quem pode ser recrutado (contrato na taverna, afinidade conversando)
+function htmlGrupo() {
+  const s = S(), L = s.heroi.nivel; const st = Rc.estado(s); const ativos = Rc.ativos(s);
+  const ficha = (id) => { const d = Rc.RECRUTAS[id], f = Rc.fichaRecruta(id, L); const r = st[id]; const at = ativos.includes(id); const afin = ((s.npcs || {})[id] || {}).afin | 0; const pv = d.tipo === 'afinidade' ? Rc.podeVirPorAfinidade(s, id, afin) : null;
+    let ret = ''; try { const c = retrato(Rc.apDeRecruta(id, apPadrao), { cls: d.cls }, 2); ret = `<img class="gr-ret" alt="" src="${c.toDataURL()}">`; } catch (e) { /* */ }
+    const estado = at ? (d.tipo === 'contrato' ? `<span class="tag ok">no grupo · contrato até ${r.ate.slice(8)}/${r.ate.slice(5, 7)}</span>` : '<span class="tag ok">no grupo</span>') : d.tipo === 'contrato' ? `<span class="tag">${Rc.precoContrato(id, L)} ouro / ${Rc.DIAS_CONTRATO} dias · Taverna da Tavi</span>` : `<span class="tag ${pv.ok ? 'ok' : ''}">${pv.ok ? 'aceita vir: fale com ele(a)' : `Afinidade ${afin}/${d.afin}${d.flag && !(s.historia.flags || {})[d.flag] ? ' · falta uma missão' : ''}`}</span>`;
+    return `<div class="gr-card ${at ? 'ativo' : ''}">${ret}<div class="gr-txt"><h4>${esc(d.nome)} <small>${esc(d.papel)}</small></h4><p class="peq">${esc(CLASSES[d.cls] ? CLASSES[d.cls].nome : d.cls)} · ${esc(d.sub)} · nível ${L}${d.elite ? ' · <b class="gold">elite</b>' : ''}</p>
+      <p class="peq">PV <b>${f.hp}</b> · CA <b>${f.ca}</b> · ${f.atq.map((a) => esc(a.n) + ' ' + esc(a.d)).join(' / ')}${f.esp.sopro ? ` · ${esc(f.esp.sopro.n)} (${esc(f.esp.sopro.d)})` : ''}</p><p class="peq suave"><i>${esc(d.bio)}</i></p>${estado}
+      ${at ? `<button class="btn peq" data-act="gr-dispensar" data-id="${id}">Dispensar</button>` : ''}</div></div>`; };
+  const antigos = (s.companheiros || []).map((c) => `<div class="gr-card ativo"><div class="gr-txt"><h4>${esc(c.nome)}</h4><p class="peq suave">Aliado conquistado em batalha.</p></div></div>`).join('');
+  return `<p class="peq suave">Até ${Rc.LIMITE_GRUPO} companheiros. Mercenários trabalham por contrato semanal (pago adiantado, na Taverna da Tavi). Os mais fortes só vêm por afinidade — converse com eles, ajude-os e cumpra as missões deles. Todos usam a ficha da própria classe e subclasse no seu nível e seguem você pelo mapa.</p>
+    <h3>No grupo</h3>${ativos.map(ficha).join('') + antigos || '<p class="peq">Ninguém ainda. A estrada é longa para andar sozinho.</p>'}
+    <h3>Mercenários</h3>${Object.keys(Rc.RECRUTAS).filter((k) => Rc.RECRUTAS[k].tipo === 'contrato' && !ativos.includes(k)).map(ficha).join('')}
+    <h3>Por afinidade</h3>${Object.keys(Rc.RECRUTAS).filter((k) => Rc.RECRUTAS[k].tipo === 'afinidade' && !ativos.includes(k)).map(ficha).join('')}`;
+}
 function htmlPessoas() {
   const ids = conhecidos(); const total = Object.keys(NPCS).length + Object.keys(PERSONAGENS).filter((k) => !NPCS[k]).length;
   const lista = ids.map((id) => { const u = imgPessoa(id, 3, true); const est = estagio(id); return `<button class="pe-card ${pessoaSel === id ? 'sel' : ''}" data-act="pessoa" data-id="${id}"><span class="pe-mini">${u ? imgHtml(u, 'pe-bu') : '<span class="pe-em">👤</span>'}</span><span class="pe-nm"><b>${esc(nomeNpc(id))}</b><small>${esc(papelNpc(id) || 'morador')}</small></span><span class="pe-tag" style="background:${est.cor}">${esc(est.rot)}</span></button>`; }).join('');
@@ -226,7 +250,7 @@ function detMon(id) {
   const m = MONSTROS[id], e = S().glos.mon[id]; const crTxt = m.cr === 0.125 ? '1/8' : m.cr === 0.25 ? '1/4' : m.cr === 0.5 ? '1/2' : m.cr;
   const atq = (m.atq || []).slice(0, 4).map((a) => `${esc(a.n)} (${esc(a.d)})`).join(' · ');
   return `<div class="det gl-d"><div class="det-ic gl-big">${imgMon(id, 'gl-img')}</div><div class="det-txt"><h4>${esc(m.n)}</h4>${m.en && m.en !== m.n ? `<p class="peq suave">${esc(m.en)}</p>` : ''}
-    <div class="det-tags"><span class="tag" style="background:#7a3a2a">ND ${crTxt}</span>${m.tp ? `<span class="tag" style="background:#5a4a7a">${esc(m.tp)}</span>` : ''}${m.tam ? `<span class="tag" style="background:#4a6a5a">${{ peq: 'Pequeno', med: 'Médio', gra: 'Grande', enor: 'Enorme', garg: 'Imenso' }[m.tam] || esc(m.tam)}</span>` : ''}</div>
+    <div class="det-tags"><span class="tag" style="background:#7a3a2a">ND ${crTxt}</span>${m.tp ? `<span class="tag" style="background:#66625e">${esc(m.tp)}</span>` : ''}${m.tam ? `<span class="tag" style="background:#4a6a5a">${{ peq: 'Pequeno', med: 'Médio', gra: 'Grande', enor: 'Enorme', garg: 'Imenso' }[m.tam] || esc(m.tam)}</span>` : ''}</div>
     <p class="det-stat">❤️ ${m.hp} PV · 🛡️ CA ${m.ca}${m.vel ? ` · 🥾 ${m.vel * 1.5} m` : ''}</p>${atq ? `<p class="peq">⚔️ ${atq}</p>` : ''}${m.tr && m.tr.length ? `<p class="peq">✦ ${esc(m.tr.join(', '))}</p>` : ''}${m.al ? `<p class="peq suave">Tendência: ${esc(m.al)}</p>` : ''}
     <p class="peq suave">Visto ${e.v + e.k}× desde ${dataBr(e.d)}${e.k ? ` · derrotado ${e.k}×` : ''}.</p></div></div>`;
 }
@@ -256,7 +280,7 @@ const htmlCronica = () => { const d = painelDef('livro'); return d ? d.render() 
 function htmlSistema() {
   return `<div class="linha pp-extra"><button class="btn peq" data-act="aparencia">🎨 Aparência</button><button class="btn peq" data-act="ajuda">❓ Como jogar</button>${!naMasmorra() ? '<button class="btn peq" data-act="viagem">🧭 Viagem rápida</button>' : '<button class="btn peq ruim" data-act="sair">🚪 Sair da masmorra</button>'}<button class="btn peq" data-act="pp-diario">📔 Diário pessoal</button></div>${htmlConfig()}`;
 }
-const CORPO = { mapa: htmlMapa, missoes: htmlMissoes, pessoas: htmlPessoas, glos: htmlGlos, heroi: htmlHeroi, cronica: htmlCronica, sistema: htmlSistema };
+const CORPO = { mapa: htmlMapa, missoes: htmlMissoes, pessoas: htmlPessoas, glos: htmlGlos, heroi: htmlHeroi, grupo: htmlGrupo, cronica: htmlCronica, sistema: htmlSistema };
 
 // ======================= PAINEL =======================
 const livro = () => (painelDef('livro') || {}).acoes || {};
@@ -287,6 +311,7 @@ registrar('menu', {
   acoes: {
     ...acoesFicha, ...acoesConfig,
     ...Object.fromEntries(['prologo', 'ciclo', 'previa-hora', 'previa-tempo', 'explorador'].map((k) => [k, (el, e) => { const f = livro()[k]; if (f) f(el, e); }])),
+    'gr-dispensar': (el) => { St.dispensar(el.dataset.id); toast('Companheiro dispensado.'); rerender(); },
     'pp-aba': (el) => { if (aba === el.dataset.k) return; aba = el.dataset.k; trocou = true; zerarRolagem = true; Au.sfx('select'); rerender(); },
     'pp-diario': () => abrirPainel('pessoal'),
     'pp-sub': (el) => { sub[el.dataset.g] = el.dataset.k; zerarRolagem = true; rerender(); },

@@ -9,45 +9,60 @@ import { $, esc, fmt, val, valNum, toast, popup, popupAtualizar, registrar, abri
 import { S, tierTag, descItem, nomeItem, icoItem } from './uiutil.js';
 import './paineis1.js';
 import './paineis2.js';
+import { carregar as carregarRetratos } from './retratos.js';
 import './pausa.js'; import './loja.js';
 import './diario.js';
 import './paineis3.js';
 import './paineis4.js';
 import './habitos.js';
 import './grimorio.js';
+import { abrirNivel } from './subirnivel.js';
 import { G } from './game.js';
 import * as Au from './audio.js';
 import { montarEditor } from './criador.js';
 import { instalarMinimapa } from './minimapa.js';
+import { instalarSeta } from './seta.js';
+import { instalarEmojis } from './emoji.js';
 import { apPadrao, CORES_CLASSE } from './cosmeticos.js';
 import { retrato } from './pessoa.js';
 import { visDe } from './render.js';
 B.definirHeroiCena(() => { const s = St.S; return s ? retrato(s.heroi.ap, visDe(s), 4) : null; }, () => (St.S ? St.S.heroi.nome : 'Você'));
 
 // ======================= HUD =======================
+import { ico } from './icones.js';
+let retHud = { k: '', url: '' };
+function retratoHud(s) { try { const k = JSON.stringify(s.heroi.ap) + '|' + (s.heroi.eq ? JSON.stringify(s.heroi.eq) : ''); if (k !== retHud.k) { const c = retrato(s.heroi.ap, visDe(s), 3); retHud = { k, url: c ? c.toDataURL('image/png') : '' }; } return retHud.url ? `<img src="${retHud.url}" alt="">` : ''; } catch (e) { return ''; } }
 const mini = (v, max, cls) => `<span class="mini ${cls}">${Array.from({ length: max }, (_, i) => `<b class="${i < v ? 'on' : ''}"></b>`).join('')}</span>`;
 export function hud() {
   const s = St.S; const el = $('#hud'); if (!s) { el.innerHTML = ''; return; } St.garantirRastro();
   const d = St.der(), pn = R.progressoNivel(s.heroi.xp), H = s.historia, h = s.heroi, cls = CLASSES[h.cls];
   const xpTxt = pn.lendario ? `LENDÁRIO ${pn.rank}` : `${fmt(pn.atual)}/${fmt(pn.falta)} XP`;
-  el.innerHTML = `<div class="l1"><span class="nv">NV ${h.nivel}</span><span class="id">${cls.emoji} ${esc(h.nome)}</span><div class="barra xp"><i style="width:${(pn.pct * 100).toFixed(1)}%"></i><span>${xpTxt}</span></div><span class="chip" title="Ouro">🪙 ${fmt(h.ouro)}</span><span class="chip" title="Tochas">🕯️ ${h.tochas}</span></div>
-  <div class="l2"><div class="barra hp"><i style="width:${Math.max(0, Math.min(100, (h.hp / d.hpMax) * 100)).toFixed(1)}%;background:${h.hp / d.hpMax > 0.5 ? 'var(--ok)' : h.hp / d.hpMax > 0.25 ? '#e6d35a' : 'var(--ruim)'}"></i><span>PV ${Math.max(0, h.hp)}/${d.hpMax}</span></div><span class="chip" title="Sequência de dias">🔥 ${s.sequencia.atual}</span>${h.exaustao ? `<span class="chip ruim" title="Exaustão">😩 ${h.exaustao}</span>` : ''}${h.sono ? '<span class="chip ruim" title="Sonolência">💤</span>' : ''}${h.insp ? `<span class="chip ok" title="Inspiração">✨ ${h.insp}</span>` : ''}<span class="chip" title="Maré da Inércia (menor é melhor)">🌑${mini(H.inercia, 10, 'inercia')}</span><span class="chip" title="Moral da vila">🏘️${mini(Math.round(H.moral / 10), 10, 'moral')}</span></div>`;
+  const fr = Math.max(0, Math.min(1, h.hp / d.hpMax)); const corHp = fr > 0.5 ? '#7aa05a' : fr > 0.25 ? '#c8a03a' : '#b8402e';
+  const chipsExtra = (h.exaustao ? `<span class="chip ruim" title="Exaustão">${ico('exaust')}${h.exaustao}</span>` : '') + (h.sono ? `<span class="chip ruim" title="Sonolência">${ico('sono')}</span>` : '') + (h.insp ? `<span class="chip ok" title="Inspiração">${ico('insp')}${h.insp}</span>` : '');
+  el.innerHTML = `<div class="hd-ret" title="${esc(h.nome)}">${retratoHud(s)}<span class="nv">${h.nivel}</span></div>
+  <div class="hd-col"><div class="hd-nome"><b>${esc(h.nome)}</b><small>${esc(cls.nome || '')}</small></div>
+  <div class="barra hp"><i style="width:${(fr * 100).toFixed(1)}%;background:${corHp}"></i><span>${ico('coracao')} ${Math.max(0, h.hp)} / ${d.hpMax}</span></div>
+  <div class="barra xp"><i style="width:${(pn.pct * 100).toFixed(1)}%"></i><span>${xpTxt}</span></div>
+  <div class="hd-chips"><span class="chip" title="Ouro">${ico('ouro')}${fmt(h.ouro)}</span><span class="chip" title="Tochas">${ico('tocha')}${h.tochas}</span><span class="chip" title="Sequência de dias">${ico('chama')}${s.sequencia.atual}</span>${chipsExtra}<span class="chip" title="Maré da Inércia (menor é melhor)">${ico('lua')}${mini(H.inercia, 10, 'inercia')}</span><span class="chip" title="Moral da vila">${ico('casa')}${mini(Math.round(H.moral / 10), 10, 'moral')}</span></div></div>`;
 }
 
 // ======================= POPUPS =======================
 const CONF = '<div class="confete">✦ ✧ ✦ ✧ ✦</div>';
 const btnOk = (t = 'Continuar') => `<button class="btn pri bloco" data-res="1">${esc(t)}</button>`;
-let drenando = false;
+let drenando = false; let pendAvisado = false; const s0 = () => St.S;
 export async function drenar() {
   if (drenando || !St.S) return; drenando = true;
-  try { while (St.fila.length && G.modo !== 'batalha' && !G.ocupado) { const p = St.fila.shift(); await itemPopup(p); } } finally { drenando = false; }
+  try { while (St.fila.length && G.modo !== 'batalha' && !G.ocupado) { const p = St.fila.shift(); await itemPopup(p); }
+    const h = s0().heroi; if (!pendAvisado && h && (h.pend || []).length && ['vila', 'vale', 'masmorra'].includes(G.modo) && !G.ocupado && !B.painelAberto() && !B.dialogoAberto() && !B.popupAberto()) { pendAvisado = true; abrirNivel(); } } finally { drenando = false; }
 }
 async function itemPopup(p) {
   const s = St.S;
   if (p.tipo === 'nivel') {
     Au.sfx('nivel'); Au.vibrar(120); const novos = p.novos.map(([n, nome, desc]) => `<div class="item-linha"><b class="gold">${esc(nome)}</b><br><span class="suave">${esc(desc)}</span></div>`).join('');
-    return popup(`${CONF}<h2>NÍVEL ${p.para}!</h2><div class="grande">🆙</div><p>PV máximo <b>${p.hp}</b>. Seus recursos foram restaurados.</p>${novos ? `<h3 style="color:var(--brasa)">Novas habilidades</h3>${novos}` : ''}${p.cap ? `<p style="margin-top:10px"><b class="gold">Capítulo ${p.cap.n} liberado:</b><br>${esc(p.cap.titulo)}</p>` : ''}${btnOk()}`);
+    const r = await popup(`${CONF}<h2>NÍVEL ${p.para}!</h2><div class="grande">🆙</div><p>PV máximo <b>${p.hp}</b>. Seus recursos foram restaurados.</p>${novos ? `<h3 style="color:var(--brasa)">Novas habilidades</h3>${novos}` : ''}${p.cap ? `<p style="margin-top:10px"><b class="gold">Capítulo ${p.cap.n} liberado:</b><br>${esc(p.cap.titulo)}</p>` : ''}${p.painel ? '<p class="peq suave">A seguir: o que você ganhou e suas escolhas deste nível.</p>' : ''}${btnOk(p.painel ? 'Ver o que ganhei' : 'Continuar')}`);
+    if (p.painel && (s.heroi.pend || []).length) abrirNivel(); return r;
   }
+  if (p.tipo === 'v14') { const r = await popup(`<h2>As 12 classes do SRD chegaram</h2><div class="grande">📜</div><p style="text-align:left">Agora existem Bardo, Druida, Monge, Patrulheiro, Feiticeiro e Bruxo, e todas as classes seguem o SRD 5.2: subclasses, características por nível, Aumento no Valor de Atributo e talentos, magias preparadas e grimório.</p><p class="peq suave" style="text-align:left">Fizemos escolhas automáticas para o seu herói. Revise quando quiser em Ficha → Habilidades → Classe e escolhas.</p><div class="linha" style="gap:8px;margin-top:10px"><button class="btn" data-res="0">Depois</button><button class="btn pri" data-res="1">Revisar agora</button></div>`); if (r === '1') abrirNivel(1); return r; }
   if (p.tipo === 'pr') { Au.sfx('pr'); Au.vibrar(100); return popup(`${CONF}<h2>NOVO PR!</h2><div class="grande">${LIFTS[p.liftId].emoji}</div><p><b>${esc(LIFTS[p.liftId].nome)}</b></p><p>e1RM <span class="verm">${fmt(p.pr.de, 1)}</span> → <b class="gold">${fmt(p.pr.para, 1)} kg</b> (+${fmt(p.pr.delta, 1)})</p><p class="suave">${fmt(p.pr.w, 1)} kg × ${p.pr.r}</p><p>${tierTag(p.tier)}</p><p class="suave peq">Um baú foi aberto como recompensa.</p>${btnOk('Forte!')}`); }
   if (p.tipo === 'tier') { Au.sfx('nivel'); Au.vibrar(150); return popup(`${CONF}<h2 style="color:${TIER_COR[p.para]}">RANK UP!</h2><div class="grande">🏅</div><p><b>${esc(LIFTS[p.liftId].nome)}</b></p><p>${tierTag(p.de)} → ${tierTag(p.para)}</p><p class="peq suave">Um baú lendário-tier foi aberto.</p>${btnOk('Incrível!')}`); }
   if (p.tipo === 'bau') return popupBau(p);
@@ -175,7 +190,7 @@ export function instalarUi() {
     dialogoAberto: B.dialogoAberto, dialogoAvancar: B.dialogoAvancar, dialogoNavegar: B.dialogoNavegar, fechar: () => { if (B.painelAberto()) fecharPainel(); }, painel: abrirPainel, toast, dialogo: B.dialogo, dialogoEscolha: B.dialogoEscolha,
     confirmar, tentarCapitulo, fimCapitulo, fimDeJogo, hud, drenar,
   };
-  instalarMinimapa(G);
+  instalarMinimapa(G); instalarSeta(G); instalarEmojis();
   St.bus.on('mudou', hud); St.bus.on('popup', () => setTimeout(drenar, 30)); setInterval(drenar, 400); setInterval(tick, 1000);
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && B.popupAberto()) { const b = document.querySelector('#popup .btn.pri[data-res]') || document.querySelector('#popup [data-res]'); if (b) { e.preventDefault(); b.click(); } }
@@ -184,3 +199,5 @@ export function instalarUi() {
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-act="usarKcal"]'); if (b) { const k = document.getElementById('nv-kcal'); if (k) { k.value = b.dataset.v; k.dataset.tocou = ''; } } });
   document.addEventListener('input', (e) => { if (e.target && e.target.id === 'nv-kcal') e.target.dataset.tocou = '1'; });
 }
+
+carregarRetratos();

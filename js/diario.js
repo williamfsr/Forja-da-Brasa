@@ -17,7 +17,7 @@ const PAGS = [
   ['hoje', '📅', 'Hoje', '#8a3a2a', 'missoes', 'Quadro do dia'],
   ['treino', '🏋️', 'Treino', '#a8742a', 'arena', 'Arena de Ferro'],
   ['aero', '🏃', 'Aeróbico', '#2f6a8a', 'trilha', 'Trilha'],
-  ['estudo', '📚', 'Estudo', '#6a4a8a', 'biblioteca', 'Biblioteca'],
+  ['estudo', '📚', 'Estudo', '#706a64', 'biblioteca', 'Biblioteca'],
   ['dieta', '🍖', 'Taverna', '#3a7a4a', 'taverna', 'Alimentação'],
   ['habitos', '🌱', 'Hábitos', '#5a7a2a', 'habitos', 'Rituais diários'],
 ];

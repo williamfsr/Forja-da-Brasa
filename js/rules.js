@@ -5,6 +5,7 @@ import * as Eco from './economia.js';
 import { RACAS } from './cosmeticos.js';
 import { LIFTS, TIERS, MISSOES, EVENTOS, GRUPOS_TREINO, RARIDADES } from './conteudo.js';
 import { CAPITULOS } from './story.js';
+import * as C5 from './classes.js';
 
 // ---------- RNG ----------
 export function hashStr(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -15,11 +16,27 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ---------- XP e níveis ----------
 export const NIVEL_MAX = 20;
-export function xpParaNivel(L) { if (L <= 1) return 0; return Math.round(55 * Math.pow(L - 1, 2.35) / 10) * 10; }
+// v21: tabela de XP do SRD 5.1 (níveis 1–20)
+export const XP_SRD = [0, 0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+export function xpParaNivel(L) { if (L <= 1) return 0; return XP_SRD[Math.min(20, L)]; }
+// XP do antigo sistema (até a v20), só para migrar saves sem perder nível
+export function xpParaNivelV20(L) { if (L <= 1) return 0; return Math.round(55 * Math.pow(L - 1, 2.35) / 10) * 10; }
+// "Encontro médio" por personagem do nível L (limiares das regras básicas): unidade de XP de uma atividade bem feita
+export const ENCONTRO_MEDIO = [0, 50, 100, 150, 250, 500, 600, 750, 900, 1100, 1200, 1600, 2000, 2200, 2500, 2800, 3200, 3900, 4200, 4900, 5700];
+// classe de dificuldade de uma série de força, pela intensidade em relação ao melhor 1RM estimado
+export const DIF_SERIE = [
+  { id: 'aquec', nome: 'Aquecimento', cd: 0, min: 0, base: 0 },
+  { id: 'facil', nome: 'Fácil', cd: 10, min: 0.55, base: 6 },
+  { id: 'medio', nome: 'Médio', cd: 13, min: 0.7, base: 10 },
+  { id: 'dificil', nome: 'Difícil', cd: 16, min: 0.82, base: 15 },
+  { id: 'mortal', nome: 'Mortal', cd: 19, min: 0.92, base: 20 },
+];
+export const difDeIntensidade = (I) => { let d = DIF_SERIE[0]; for (const x of DIF_SERIE) if (I >= x.min) d = x; return d; };
+export const cargaPara = (e1, reps) => e1 / (1 + Math.min(reps, 12) / 30); // inverso do e1rm
 export function nivelPorXp(xp) { let L = 1; while (L < NIVEL_MAX && xp >= xpParaNivel(L + 1)) L++; return L; }
 export function progressoNivel(xp) {
   const L = nivelPorXp(xp);
-  if (L >= NIVEL_MAX) { const extra = xp - xpParaNivel(NIVEL_MAX); const rank = Math.floor(extra / 3000); return { L, rank, atual: extra % 3000, falta: 3000, pct: (extra % 3000) / 3000, lendario: true }; }
+  if (L >= NIVEL_MAX) { const extra = xp - xpParaNivel(NIVEL_MAX); const rank = Math.floor(extra / 20000); return { L, rank, atual: extra % 20000, falta: 20000, pct: (extra % 20000) / 20000, lendario: true }; }
   const a = xpParaNivel(L), b = xpParaNivel(L + 1);
   return { L, atual: xp - a, falta: b - a, pct: (xp - a) / (b - a), lendario: false };
 }
@@ -66,42 +83,55 @@ export function atributos(s) {
   for (const a of ATRIBUTOS) out[a] = clamp(9 + Math.round(12 * pr[a]) + (cls.prim === a ? 4 : 0) + (cls.sec === a ? 2 : 0), 8, 20);
   const raca = RACAS[(s.heroi.ap && s.heroi.ap.raca) || 'humano'] || RACAS.humano; for (const a of ATRIBUTOS) out[a] = Math.min(22, out[a] + ((raca.bonus || {})[a] || 0));
   for (const slot of ['ac1', 'ac2']) { const it = ITENS[s.equip[slot]]; if (it && it.minAtr) for (const [a, v] of Object.entries(it.minAtr)) out[a] = Math.max(out[a], v); }
-  if (s.heroi.cls === 'barbaro' && s.heroi.nivel >= 20) { out.FOR = Math.min(24, out.FOR + 4); out.CON = Math.min(24, out.CON + 4); }
+  const h = s.heroi; const bon = C5.bonusAtributos(h); for (const [a, v] of Object.entries(bon)) if (out[a] != null) out[a] = Math.max(out[a], Math.min(C5.limiteAtributo(h, a), out[a] + v));
+  if (h.cls === 'barbaro' && h.nivel >= 20) { out.FOR = Math.min(25, out.FOR + 4); out.CON = Math.min(25, out.CON + 4); } // Campeão Primal
+  if (h.cls === 'monge' && h.nivel >= 20) { out.DES = Math.min(25, out.DES + 4); out.SAB = Math.min(25, out.SAB + 4); } // Corpo e Mente
   return out;
 }
 
 // ---------- Estatísticas derivadas do herói ----------
 const bonusPvEquip = (s) => ['ac1', 'ac2'].reduce((t, k) => t + ((s.equip && ITENS[s.equip[k]] && ITENS[s.equip[k]].pvBonus) || 0), 0);
 export function derivar(s) {
-  const h = s.heroi, cls = CLASSES[h.cls], L = h.nivel;
+  const h = s.heroi, cls = CLASSES[h.cls], L = h.nivel; const e = h.esc || {}; const sub = L >= 3; const tem = (en) => C5.tem(h.cls, L, en);
   const A = atributos(s), M = {}; for (const a of ATRIBUTOS) M[a] = modAtr(A[a]);
   const prof = bonusProf(L);
   let hpMax = cls.dado + (L - 1) * (cls.dado / 2 + 1) + L * M.CON + 4 + 2 * L + Math.floor((s.stats.paragon || 0)) + (h.bonusPV || 0) + bonusPvEquip(s);
+  if (h.cls === 'feiticeiro' && sub) hpMax += L; // Resiliência Dracônica
   hpMax = Math.max(L + 2, Math.round(hpMax));
   if (h.exaustao >= 4) hpMax = Math.max(1, Math.floor(hpMax / 2));
   const armadura = ITENS[s.equip.armadura] || null, escudo = ITENS[s.equip.escudo] || null;
-  const arma = ITENS[s.equip.arma] || ITENS.cajado;
-  let ca;
+  let arma = ITENS[s.equip.arma] || ITENS.cajado;
+  let ca; const inv = (e.invoc || []);
   if (armadura) ca = armadura.base + (armadura.dexMax === 0 ? 0 : Math.min(M.DES, armadura.dexMax)) + armadura.mag;
   else if (h.cls === 'barbaro') ca = 10 + M.DES + M.CON;
-  else if (h.cls === 'mago') ca = 13 + M.DES; // Armadura Arcana permanente
+  else if (h.cls === 'monge' && !escudo) ca = 10 + M.DES + M.SAB;
+  else if (h.cls === 'feiticeiro' && sub) ca = 10 + M.DES + M.CAR;
+  else if (h.cls === 'mago' || (h.cls === 'bruxo' && inv.includes('armadura_sombras'))) ca = 13 + M.DES; // Armadura Arcana (no Mago: regra da casa, sempre ativa)
   else ca = 10 + M.DES;
   if (escudo) ca += escudo.ca;
   for (const slot of ['ac1', 'ac2']) { const it = ITENS[s.equip[slot]]; if (it && it.ca && (!it.semArmadura || !armadura)) ca += it.ca; }
-  if (h.cls === 'guerreiro' && armadura) ca += 1; // estilo de luta: Defesa
+  const estilo = e.estilo || []; if (estilo.includes('defensivo') && armadura) ca += 1;
   let ini = M.DES; for (const slot of ['ac1', 'ac2']) { const it = ITENS[s.equip[slot]]; if (it && it.ini) ini += it.ini; }
-  const atrArma = arma.dist ? M.DES : arma.acu ? Math.max(M.FOR, M.DES) : M.FOR;
+  if (h.cls === 'bardo' && L >= 2) ini += Math.floor(prof / 2); // Pau pra Toda Obra
+  if (C5.talentosDe(h).includes('alerta') || inv.includes('licoes_primeiros')) ini += prof;
+  // Monge: Artes Marciais (dado da classe em armas simples/leves e desarmado; DES ou FOR)
+  let atrArma = arma.dist ? M.DES : arma.acu ? Math.max(M.FOR, M.DES) : M.FOR;
+  if (h.cls === 'monge' && !arma.duas && !arma.dist && !armadura && !escudo) { const dMA = C5.esc('monge', 'die', L); const fa = parseInt(String(arma.dado).split('d')[1]) || 4; if (dMA > fa) arma = { ...arma, dado: '1d' + dMA, nome: arma.nome + ' (Artes Marciais)' }; atrArma = Math.max(M.FOR, M.DES); }
+  if (h.cls === 'bruxo' && inv.includes('pacto_lamina') && !arma.dist) atrArma = Math.max(atrArma, M.CAR);
   const conj = cls.conj; const modConj = conj ? M[conj] : 0;
   let bonusMagia = 0; if (arma.bonusMagia) bonusMagia = arma.bonusMagia; for (const slot of ['ac1', 'ac2']) { const it = ITENS[s.equip[slot]]; if (it && it.bonusMagia) bonusMagia += it.bonusMagia; }
   let ataques = 1;
   if (h.cls === 'guerreiro') ataques = L >= 20 ? 4 : L >= 11 ? 3 : L >= 5 ? 2 : 1;
-  else if (h.cls === 'barbaro' || h.cls === 'paladino') ataques = L >= 5 ? 2 : 1;
+  else if (['barbaro', 'paladino', 'patrulheiro', 'monge'].includes(h.cls)) ataques = L >= 5 ? 2 : 1;
+  else if (h.cls === 'bruxo' && inv.includes('pacto_lamina')) ataques = inv.includes('lamina_devoradora') && L >= 12 ? 3 : inv.includes('lamina_sedenta') && L >= 5 ? 2 : 1;
   const critMin = h.cls === 'guerreiro' ? (L >= 15 ? 18 : L >= 3 ? 19 : 20) : 20;
   let regen = 0; for (const slot of ['ac1', 'ac2']) { const it = ITENS[s.equip[slot]]; if (it && it.regen) regen += it.regen; }
+  const salv = [...(C5.info(h.cls) || { salv: [] }).salv]; if (tem('Disciplined Survivor')) salv.push(...ATRIBUTOS); if (tem('Slippery Mind')) salv.push('SAB', 'CAR');
+  const modAtq = prof + atrArma + arma.mag + (estilo.includes('arquearia') && arma.dist ? 2 : 0);
   return {
-    L, prof, A, M, hpMax, ca, ini, arma, armadura, escudo, atrArma, modAtq: prof + atrArma + arma.mag, modDano: atrArma + arma.mag,
+    L, prof, A, M, hpMax, ca, ini, arma, armadura, escudo, atrArma, modAtq, modDano: atrArma + arma.mag,
     cd: 8 + prof + modConj + bonusMagia, atqMagia: prof + modConj + bonusMagia, modConj, conj, ataques, critMin, regen,
-    resFogo: !!(armadura && armadura.resFogo), cls,
+    resFogo: !!(armadura && armadura.resFogo), cls, salv: [...new Set(salv)], estilo,
   };
 }
 
@@ -166,7 +196,7 @@ export function itensPorRaridade(rar, nivel, tipos) {
   return Object.values(ITENS).filter((i) => i.preco > 0 && RARIDADES.indexOf(i.raro) === rar && i.nvLoja <= nivel + 3 && (!tipos || tipos.includes(i.tipo)));
 }
 // Fator de dano dos chefes por classe (calibrado por tools/tuneclasse.mjs para ~62% de vitória média em todas).
-export const AJUSTE_CLASSE = {guerreiro:1.09,barbaro:1.15,ladino:0.95,mago:0.44,clerigo:1.06,paladino:1.52};
+export const AJUSTE_CLASSE = { guerreiro: 1.88, barbaro: 1.54, ladino: 1.47, mago: 0.47, clerigo: 0.72, paladino: 2.44, bardo: 0.38, druida: 0.49, monge: 1.33, patrulheiro: 0.9, feiticeiro: 0.64, bruxo: 0.47 }; // v14: recalibrado com tools/tuneclasses.mjs (~62% de vitória contra chefes)
 // Itens que podem cair de baús: os da loja (até nível+3) e, mais tarde, relíquias que não são vendidas.
 export function itensDeBau(rar, nivel) {
   return Object.values(ITENS).filter((i) => i.tipo !== 'tesouro' && RARIDADES.indexOf(i.raro) === rar && ((i.preco > 0 && i.nvLoja <= nivel + 3) || (i.preco <= 0 && i.nvLoja >= 99 && nivel >= (rar >= 4 ? 12 : 6))));

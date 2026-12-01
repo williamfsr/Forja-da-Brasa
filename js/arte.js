@@ -2,6 +2,8 @@
 import { Pix, rampa, mistura, escurece, clareia, hash2, clamp, cv } from './gfx.js';
 import * as O from './objetos.js';
 import * as TD from './topdown.js';
+import * as Tx from './texturas.js';
+import { prop } from './props.js';
 
 export const TS = 32;
 const per = (x, y, p, s) => { const w = (i) => ((i % p) + p) % p; const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy); const a = hash2(w(x0), w(y0), s), b = hash2(w(x0 + 1), w(y0), s), c = hash2(w(x0), w(y0 + 1), s), d = hash2(w(x0 + 1), w(y0 + 1), s); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
@@ -62,7 +64,29 @@ function tipoChao(m, x, y, pad = 'grama') {
   const cont = {}; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= m.w || yy >= m.h) continue; const t = m.g[yy * m.w + xx]; if (CHAO_IDS.has(t) && t !== 'agua' && t !== 'lava' && t !== 'ponte') cont[t] = (cont[t] || 0) + 1; }
   let b = pad, n = 0; for (const [t, c] of Object.entries(cont)) if (c > n) { n = c; b = t; } if (id === 'montanha' || id === 'rocha' && b === 'terra') return id === 'montanha' ? 'montanha' : b; return b;
 }
+// v18: mapas ao ar livre — chão pintado em espaço de mundo (sem grade), fronteiras orgânicas, prédios e muros novos
+const FIXOS = new Set(['praca', 'ponte', 'piso', 'pisoPedra', 'pisoMarm', 'pisoEscuro', 'pisoTerra', 'tapete']);
+function assarAoAr(m) {
+  const W = m.w * TS, H = m.h * TS, c = cv(W, H), x = c.getContext('2d'); x.imageSmoothingEnabled = false; const grupo = (id) => AGRUPA[id] || id;
+  const base = new Array(m.w * m.h); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) base[j * m.w + i] = tipoChao(m, i, j);
+  const gr = base.map((t) => { if (t === 'praca') return 'praca'; if (FIXOS.has(t)) return 'fx_' + t; if (t === 'flor') return 'flor'; const g = grupo(t); return g === 'montanha' ? 'rochaChao' : Tx.temMat(g) ? g : 'grama'; });
+  const fixo = new Set(gr.filter((g) => g === 'praca' || g.startsWith('fx_'))); Tx.pintarChao(x, m, gr, fixo);
+  Tx.manchas(x, m, 7 + (m.id || '').length);
+  // fixos por cima, nítidos: ponte, pisos e tapetes (a praça já vem do material, com meio-fio)
+  for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const t = base[j * m.w + i], px = i * TS, py = j * TS; if (t === 'ponte') { x.drawImage(texChao('ponte', Math.floor(hash2(i, j, 7) * 4)), px, py); x.fillStyle = 'rgba(22,16,14,0.5)'; x.fillRect(px, py, TS, TS); } else if (TD.PISOS[t]) x.drawImage(TD.pisoInt(t, (i + j) % 2), px, py); }
+  for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) { const id = m.g[j * m.w + i], at = (a, b) => (a < 0 || b < 0 || a >= m.w || b >= m.h ? null : base[b * m.w + a]);
+    if (base[j * m.w + i] === 'praca') { const borda = (a, b) => at(a, b) !== 'praca' && !PREDIO_IDS.has(m.g[b * m.w + a]); x.fillStyle = 'rgba(8,6,12,0.5)'; if (borda(i, j + 1)) x.fillRect(i * TS, j * TS + 30, TS, 2); if (borda(i, j - 1)) { x.fillRect(i * TS, j * TS, TS, 2); x.fillStyle = 'rgba(150,140,130,0.18)'; x.fillRect(i * TS, j * TS + 2, TS, 1); x.fillStyle = 'rgba(8,6,12,0.5)'; } if (borda(i - 1, j)) x.fillRect(i * TS, j * TS, 2, TS); if (borda(i + 1, j)) x.fillRect(i * TS + 30, j * TS, 2, TS); }
+    if (id === 'ponte') { x.fillStyle = '#21160c'; if (m.g[(j - 1) * m.w + i] !== 'ponte' && m.g[(j - 1) * m.w + i] !== 'estrada') x.fillRect(i * TS, j * TS, TS, 3); } }
+  // prédios: oclusão no chão em volta, telhado + fachada, porta
+  for (const b of m.predios || []) {
+    const bx = b.x * TS, by = b.y * TS, bw = b.w * TS, bh = b.h * TS; const g = x.createLinearGradient(0, by + bh, 0, by + bh + 10); g.addColorStop(0, 'rgba(6,4,10,0.55)'); g.addColorStop(1, 'rgba(6,4,10,0)'); x.fillStyle = g; x.fillRect(bx - 2, by + bh, bw + 4, 10);
+    for (const [gx, sx] of [[bx - 6, 1], [bx + bw, 0]]) { const gg = x.createLinearGradient(gx, 0, gx + 6, 0); gg.addColorStop(sx ? 0 : 1, 'rgba(6,4,10,0)'); gg.addColorStop(sx ? 1 : 0, 'rgba(6,4,10,0.4)'); x.fillStyle = gg; x.fillRect(gx, by + 4, 6, bh - 4); }
+    x.drawImage(Tx.predio(b.w, b.h, b.tel || 'telhado', b.ruina, b.porta ? b.porta.x - b.x : -1), bx, by); if (b.porta) x.drawImage(Tx.porta(), b.porta.x * TS, b.porta.y * TS);
+  }
+  return { canvas: c, base };
+}
 export function assarExterno(m, opcoes = {}) {
+  if (!m.interior) return assarAoAr(m);
   const W = m.w * TS, H = m.h * TS, c = cv(W, H), x = c.getContext('2d'); x.imageSmoothingEnabled = false; const grupo = (id) => AGRUPA[id] || id;
   const base = new Array(m.w * m.h); for (let j = 0; j < m.h; j++) for (let i = 0; i < m.w; i++) base[j * m.w + i] = tipoChao(m, i, j);
   const at = (i, j) => (i < 0 || j < 0 || i >= m.w || j >= m.h ? null : base[j * m.w + i]);
@@ -93,12 +117,13 @@ export function assarExterno(m, opcoes = {}) {
 }
 export function spriteObjeto(id, v = 0, f = 0, viz = {}) {
   const k = id + v + ':' + f + ':' + (viz.h ? 1 : 0) + (viz.v ? 1 : 0) + (viz.n ? 1 : 0) + (viz.s ? 1 : 0) + (viz.w ? 1 : 0) + (viz.e ? 1 : 0) + (viz.outono ? 'o' : '') + (viz.morta ? 'm' : ''); let c = objCache.get(k); if (c) return c;
+  c = prop(id, v, f, viz); if (c) { objCache.set(k, c); return c; } // v20: props pintados
   switch (id) {
     case 'arvore': case 'arvoreFixa': c = TD.arvore(v, viz.outono, viz.morta); break; case 'pinheiro': c = TD.pinheiro(v); break; case 'montanha': c = TD.montanha(true, v); break; case 'rocha': c = TD.rocha(v); break;
     case 'placa': c = TD.placa(); break; case 'barril': c = TD.barril(); break; case 'bigorna': c = TD.bigorna(); break; case 'braseiro': c = TD.braseiro(f); break; case 'poco': c = TD.poco(); break; case 'tenda': c = TD.tenda(); break;
     case 'cerca': c = TD.cerca(viz.h, viz.v); break; case 'casinha': c = TD.casinha(); break; case 'caverna': c = TD.caverna(false, f); break; case 'cavernaLiv': c = TD.caverna(true, f % 2); break; case 'saida': c = TD.portal(f); break;
     case 'bau_mundo': case 'bauF': c = TD.bau(false); break; case 'bauA': c = TD.bau(true, '#8a5a30', true); break;
-    case 'santuario': c = TD.santuario(f); break; case 'armadilha': c = TD.armadilha(true); break; case 'caixaTocha': c = TD.caixaTocha(); break; case 'muro': c = TD.muro(viz); break; case 'torreT': c = TD.torre(); break;
+    case 'santuario': c = TD.santuario(f); break; case 'armadilha': c = TD.armadilha(true); break; case 'caixaTocha': c = TD.caixaTocha(); break; case 'muro': c = TD.comSombra(Tx.muro(viz), 2, 3, 0.35); break; case 'torreT': c = TD.torre(); break;
     default: c = TD.MOBILIA_TIPOS.includes(id) ? TD.mobilia(id, v, f, viz) : TD.rocha(v);
   }
   objCache.set(k, c); return c;
@@ -132,12 +157,12 @@ export function assarMasmorra(d, tema, T = { PAREDE: 0, CHAO: 1, DESCE: 2, SOBE:
     const t = IT(i, j), px = i * TS, py = j * TS, v = Math.floor(hash2(i, j, semente) * 4);
     if (t === T.PAREDE) {
       const sul = IT(i, j + 1) !== T.PAREDE; const RP = rampa((TEMAS[tema] || TEMAS.porao)[3]);
-      x.drawImage(gc(`pt${tema}${v % 3}`, () => paredeTopo(tema, v % 3)), px, py);
-      x.fillStyle = RP.h; if (IT(i - 1, j) !== T.PAREDE) x.fillRect(px, py, 2, 32); if (IT(i + 1, j) !== T.PAREDE) x.fillRect(px + 30, py, 2, 32); if (IT(i, j - 1) !== T.PAREDE) x.fillRect(px, py, 32, 3);
-      if (sul) { x.fillStyle = RP.h2; x.fillRect(px, py + 27, 32, 2); x.fillStyle = 'rgba(8,6,16,0.6)'; x.fillRect(px, py + 29, 32, 3); if (hash2(i, j, 301 + semente) < 0.1 && i > 0) { luzes.push({ x: px + 16, y: py + 26, r: 150, tipo: 'tocha' }); x.fillStyle = '#5a3a20'; x.fillRect(px + 13, py + 22, 6, 6); x.fillStyle = '#ffb030'; x.fillRect(px + 14, py + 23, 4, 4); x.fillStyle = '#fff2a0'; x.fillRect(px + 15, py + 24, 2, 2); } }
+      x.drawImage(Tx.topoParede(TEMAS[tema] || TEMAS.porao), px & 255, py & 255, 32, 32, px, py, 32, 32);
+      void RP; x.fillStyle = 'rgba(220,210,230,0.09)'; if (IT(i - 1, j) !== T.PAREDE) x.fillRect(px, py, 2, 32); if (IT(i + 1, j) !== T.PAREDE) x.fillRect(px + 30, py, 2, 32); if (IT(i, j - 1) !== T.PAREDE) x.fillRect(px, py, 32, 3);
+      if (sul) { x.fillStyle = 'rgba(220,210,230,0.12)'; x.fillRect(px, py + 27, 32, 1); x.fillStyle = 'rgba(8,6,16,0.6)'; x.fillRect(px, py + 29, 32, 3); if (hash2(i, j, 301 + semente) < 0.1 && i > 0) { luzes.push({ x: px + 16, y: py + 26, r: 150, tipo: 'tocha' }); x.fillStyle = '#5a3a20'; x.fillRect(px + 13, py + 22, 6, 6); x.fillStyle = '#ffb030'; x.fillRect(px + 14, py + 23, 4, 4); x.fillStyle = '#fff2a0'; x.fillRect(px + 15, py + 24, 2, 2); } }
       continue;
     }
-    x.drawImage(gc(`pi${tema}${v}`, () => pisoMas(tema, v)), px, py);
+    x.drawImage(Tx.pisoMasmorra(TEMAS[tema] || TEMAS.porao), px & 255, py & 255, 32, 32, px, py, 32, 32);
     // oclusão de ambiente pelas paredes
     if (IT(i, j - 1) === T.PAREDE) { const g = x.createLinearGradient(0, py, 0, py + 12); g.addColorStop(0, 'rgba(8,6,16,0.55)'); g.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = g; x.fillRect(px, py, 32, 12); }
     if (IT(i - 1, j) === T.PAREDE) { const g = x.createLinearGradient(px, 0, px + 8, 0); g.addColorStop(0, 'rgba(8,6,16,0.4)'); g.addColorStop(1, 'rgba(8,6,16,0)'); x.fillStyle = g; x.fillRect(px, py, 8, 32); }
@@ -170,4 +195,4 @@ export class Particulas {
   passo(dt) { for (const p of this.l) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } this.l = this.l.filter((p) => p.t < p.vida); }
   desenhar(ctx, ox = 0, oy = 0) { for (const p of this.l) { const k = 1 - p.t / p.vida; ctx.globalAlpha = Math.min(1, k * 1.6); ctx.fillStyle = p.cor; const s = Math.max(1, Math.round(p.tam * (0.5 + k * 0.5))); ctx.fillRect(Math.round(p.x - ox - s / 2), Math.round(p.y - oy - s / 2), s, s); } ctx.globalAlpha = 1; }
 }
-void escurece; void clareia; void clamp;
+void escurece; void clareia; void clamp; void pisoMas; void paredeTopo; void paredeFrente;

@@ -29,9 +29,9 @@ export function coletar(bt, api) {
   for (const a of T.acoesHeroi(B)) {
     const ok = T.podeAgir(B, a); const motivo = a.off ? 'Indisponível agora' : a.acao && !acaoOk ? 'Sem ação neste turno' : a.bonus && !bonOk ? 'Sem ação bônus' : '';
     if (a.id === 'atacar') E.push({ k: 'atq:atacar', g: 'atq', ord: 0, rot: 'Atacar', sub: `${H.arma.nome}${H.ataques > 1 ? ' ×' + H.ataques : ''}`, desc: a.desc, img: armaIt ? urlIcone(armaIt) : null, em: '⚔️', custo: 'a', off: !ok, motivo, ativo: bt.modo === 'atacar' && !bt.smite, run: () => api.atacar() });
-    else if (a.id.startsWith('smite')) E.push({ k: 'atq:' + a.id, g: 'atq', ord: a.arg, rot: a.rot, desc: a.desc, em: '🌟', badge: `${a.arg}º`, custo: 'a', off: !ok, motivo, ativo: bt.smite === a.id, run: () => api.hab(a) });
+    else if (a.id.startsWith('smite')) E.push({ k: 'atq:' + a.id, g: 'atq', ord: a.arg, rot: a.rot, desc: a.desc, em: '🌟', badge: a.arg ? `${a.arg}º` : '★', custo: 'a', off: !ok, motivo, ativo: bt.smite === a.id, run: () => api.hab(a) });
     else if (PADRAO.includes(a.id)) E.push({ k: 'padrao:' + a.id, g: 'padrao', ord: PADRAO.indexOf(a.id), rot: a.rot, desc: a.desc, em: EM_PADRAO[a.id], custo: 'a', off: !ok, motivo, run: () => api.hab(a) });
-    else E.push({ k: 'hab:' + a.id, g: 'hab', ord: E.length, rot: a.rot, desc: a.desc, em: icoFeat(a.rot), custo: a.bonus ? 'b' : a.livre ? 'l' : 'a', off: !ok, motivo, run: () => api.hab(a) });
+    else E.push({ k: 'hab:' + a.id, g: 'hab', ord: E.length, rot: a.rot, desc: a.desc, em: icoFeat(a.rot), custo: a.bonus ? 'b' : a.livre ? 'l' : 'a', off: !ok, motivo, ativo: !!a.ativo || (bt.smite === a.id), run: () => api.hab(a) });
   }
   const falaveis = T.inimigosDe(B, H).some((e) => e.racional || (e.tags || []).includes('fera'));
   E.push({ k: 'padrao:falar', g: 'padrao', ord: 9, rot: 'Falar', desc: 'Tente persuadir, intimidar ou subornar um inimigo racional, ou acalmar uma fera.', em: EM_PADRAO.falar, custo: 'a', off: !acaoOk || !falaveis, motivo: !acaoOk ? 'Sem ação neste turno' : 'Ninguém aqui quer conversar', ativo: bt.modo === 'falar', run: () => api.falar() });
@@ -50,7 +50,7 @@ let tip = null; let mapa = new Map();
 function dicaEl() { if (!tip) { tip = document.createElement('div'); tip.id = 'hb-tip'; tip.className = 'oculto'; document.body.append(tip); } return tip; }
 const custoTxt = { a: 'Ação', b: 'Ação bônus', l: 'Ação livre' };
 function conteudoDica(e) {
-  return `<b>${esc(e.rot)}</b><div class="hb-tags"><span class="c-${e.custo}">${custoTxt[e.custo]}</span>${e.sub ? `<span>${esc(e.sub)}</span>` : ''}${e.qt ? `<span>×${e.qt}</span>` : ''}</div><p>${esc(e.desc || '')}</p>${e.off ? `<p class="hb-nao">⛔ ${esc(e.motivo || 'Indisponível')}</p>` : e.circulos ? '<p class="hb-nota">Clique para escolher o círculo.</p>' : ''}`;
+  return `<b>${esc(e.rot)}</b><div class="hb-tags"><span class="c-${e.custo}">${custoTxt[e.custo]}</span>${e.sub ? `<span>${esc(e.sub)}</span>` : ''}${e.qt ? `<span>×${e.qt}</span>` : ''}</div><p>${esc(e.desc || '')}</p>${e.off ? `<p class="hb-nao">⛔ ${esc(e.motivo || 'Indisponível')}</p>` : e.circulos ? '<p class="hb-nota">Clique usa no menor círculo; botão direito escolhe outro.</p>' : ''}`;
 }
 function mostrarDica(btn, e) {
   if (toqueApenas()) return; const t = dicaEl(); t.innerHTML = conteudoDica(e); t.classList.remove('oculto'); t.style.setProperty('--c', (GRUPOS[e.g] || [0, '#fff'])[1]);
@@ -87,16 +87,16 @@ export function montarHotbar(bt, menu, api) {
   if (!corpo) corpo = '<p class="hb-vazio">Nada disponível nesta aba.</p>';
   // cartão do slot selecionado (toque) ou de magia com escolha de círculo
   const sel = bt.hbSel && mapa.get(bt.hbSel); let det = '';
-  if (sel && (toqueApenas() || sel.circulos)) {
+  if (sel) {
     const cir = sel.circulos ? (bt.hbCir ?? sel.circulos[0]) : null;
     det = `<div class="hb-det" style="--c:${GRUPOS[sel.g][1]}"><div class="hb-det-t"><b>${esc(sel.rot)}</b><div class="hb-tags"><span class="c-${sel.custo}">${custoTxt[sel.custo]}</span>${sel.sub ? `<span>${esc(sel.sub)}</span>` : ''}${sel.qt ? `<span>×${sel.qt}</span>` : ''}</div></div><p>${esc(sel.desc || '')}</p>
       ${sel.off ? `<p class="hb-nao">⛔ ${esc(sel.motivo)}</p>` : ''}${sel.circulos ? `<div class="hb-cir">Lançar no: ${sel.circulos.map((n) => `<button class="hb-chip ${cir === n ? 'sel' : ''}" data-cir="${n}">${n}º</button>`).join('')}</div>` : ''}
       <div class="hb-det-b"><button class="bt-btn bt-ok" data-hb="usar" ${sel.off ? 'disabled' : ''}><span>${sel.g === 'mag' ? '✦ Lançar' : sel.g === 'item' ? 'Usar' : 'Usar'}${cir ? ` (${cir}º)` : ''}</span></button><button class="bt-btn" data-hb="fechar"><span>Fechar</span></button></div></div>`;
   }
-  const H = bt.B.h;
-  menu.insertAdjacentHTML('beforeend', `<div class="hb">${api.dica ? `<div class="hb-dica">${esc(api.dica)}</div>` : ''}
+  const H = bt.B.h; const dicaTxt = (api.dica ? api.dica + ' ' : '') + (toqueApenas() ? 'Toque usa · segure = detalhes.' : 'Clique usa · botão direito = detalhes · teclas 1–9 · WASD anda.');
+  menu.insertAdjacentHTML('beforeend', `<div class="hb"><div class="hb-dica">${esc(dicaTxt)}</div>
     <div class="hb-top"><div class="hb-abas">${abas.map(([k, n, gs]) => `<button class="hb-aba ${aba === k ? 'sel' : ''}" data-aba="${k}">${n}${gs ? `<i>${temG(gs).length}</i>` : ''}</button>`).join('')}</div>
-      <div class="hb-fim"><button class="bt-btn bt-auto ${bt.auto ? 'sel' : ''}" data-hb="auto"><span>${bt.auto ? 'Auto: ON' : 'Auto'}</span><small>ação sugerida</small></button><button class="bt-btn bt-fim" data-hb="fim"><span>Fim do turno ▶</span><small>Mov ${H.movRest} · tecla F</small></button></div></div>
+      <div class="hb-fim">${api.podeDesfazer && api.podeDesfazer() ? '<button class="bt-btn bt-desfaz" data-hb="desfazer"><span>↶ Desfazer</span><small>volta o movimento</small></button>' : ''}<button class="bt-btn bt-auto ${bt.auto ? 'sel' : ''}" data-hb="auto"><span>${bt.auto ? 'Auto: ON' : 'Auto'}</span><small>ação sugerida</small></button><button class="bt-btn bt-fim" data-hb="fim"><span>Fim do turno ▶</span><small>Mov ${H.movRest} · tecla F</small></button></div></div>
     ${chips}${det}<div class="hb-corpo">${corpo}</div></div>`);
   ligar(bt, menu, api);
 }
@@ -109,17 +109,21 @@ function ligar(bt, menu, api) {
   menu.querySelectorAll('[data-cir]').forEach((b) => b.addEventListener('click', () => { Au.sfx('select'); bt.hbCir = +b.dataset.cir; refaz(); }));
   menu.querySelectorAll('[data-hb]').forEach((b) => b.addEventListener('click', () => {
     const a = b.dataset.hb; Au.destravar(); Au.sfx('select');
-    if (a === 'auto') { api.auto(); } else if (a === 'fim') { api.fim(); } else if (a === 'fechar') { bt.hbSel = null; bt.hbCir = null; refaz(); }
+    if (a === 'auto') { api.auto(); } else if (a === 'desfazer') { api.desfazer(); } else if (a === 'fim') { api.fim(); } else if (a === 'fechar') { bt.hbSel = null; bt.hbCir = null; refaz(); }
     else if (a === 'usar') { const e = mapa.get(bt.hbSel); if (e && !e.off) executar(bt, e, api, e.circulos ? (bt.hbCir ?? e.circulos[0]) : undefined); }
   }));
   menu.querySelectorAll('.hb-slot').forEach((b) => {
     const e = mapa.get(b.dataset.k); if (!e) return;
     b.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse') mostrarDica(b, e); }); b.addEventListener('pointerleave', esconderDica);
+    // toque/clique = usa na hora; segurar (ou botão direito) = abre o cartão com a descrição e a escolha de círculo
+    let seg = null, longo = false;
+    b.addEventListener('pointerdown', (ev) => { if (ev.button > 0) return; longo = false; clearTimeout(seg); seg = setTimeout(() => { longo = true; esconderDica(); try { navigator.vibrate && navigator.vibrate(12); } catch (x) { /* ok */ } Au.sfx('select'); bt.hbSel = e.k; bt.hbCir = null; refaz(); }, 430); });
+    const cancela = () => clearTimeout(seg); b.addEventListener('pointerup', cancela); b.addEventListener('pointercancel', cancela); b.addEventListener('pointerleave', cancela);
+    b.addEventListener('contextmenu', (ev) => { ev.preventDefault(); clearTimeout(seg); longo = true; esconderDica(); bt.hbSel = e.k; bt.hbCir = null; refaz(); });
     b.addEventListener('click', () => {
-      Au.destravar(); esconderDica();
-      if (e.off) { if (toqueApenas()) { bt.hbSel = e.k; refaz(); } else toast(e.motivo || 'Indisponível agora.'); return; }
-      if (toqueApenas() || e.circulos) { if (bt.hbSel === e.k) executar(bt, e, api, e.circulos ? (bt.hbCir ?? e.circulos[0]) : undefined); else { Au.sfx('select'); bt.hbSel = e.k; bt.hbCir = null; refaz(); } return; }
-      executar(bt, e, api);
+      clearTimeout(seg); if (longo) { longo = false; return; } Au.destravar(); esconderDica();
+      if (e.off) { toast(e.motivo || 'Indisponível agora.'); return; }
+      executar(bt, e, api, e.circulos ? e.circulos[0] : undefined);
     });
   });
   // mantém o slot selecionado à vista

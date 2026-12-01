@@ -11,7 +11,12 @@ function iniciar() {
   instalarZoom();
   montarTitulo();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline indisponível */ }); });
+    window.addEventListener('load', () => {
+      const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
+      // quando uma versão nova assume, recarrega uma vez para não ficar rodando o código antigo
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha || recarregou) return; recarregou = true; try { if (window.__salvarAgora) window.__salvarAgora(); } catch (x) { /* ok */ } location.reload(); });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 30 * 60 * 1000); }).catch(() => { /* offline indisponível */ });
+    });
   }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();

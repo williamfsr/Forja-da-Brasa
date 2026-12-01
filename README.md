@@ -73,6 +73,194 @@ Depois da primeira abertura o jogo roda sem internet.
 
 > Os dados de treino e alimentação são sugestões de jogo, **não** orientação médica ou nutricional. Respeite seus limites e dias de descanso.
 
+## v22 — Trilha de metal, HUD embaixo, seta-guia e clima realista
+
+**Trilha sonora em três fases** (`js/musica.js`) — banda de metal e orquestra sintetizadas em tempo real (guitarra distorcida com gabinete simulado, baixo, bateria, cravo, órgão, cordas, coro, violino, sinos, harpa, glockenspiel e reverberação). A fase muda no início de cada compasso, conforme a Inércia:
+- **Sombria (Inércia 7+)**: mi frígio. Na exploração, arpejos limpos e sinos de luto; no combate, galope abafado, power chords cromáticos e marcha pesada em meio-tempo.
+- **Gótica (5–7)**: ré menor harmônico barroco. Cravo em semicolcheias, órgão, coro e violino; no combate, metal neoclássico com bumbo duplo e solos que descem pela escala.
+- **Heroica (abaixo de 5)**: ré maior. Cordas, harpa e glockenspiel na exploração; no combate, power metal vitorioso desde o primeiro compasso (galope, I–♭VI–♭VII–I, solo em terças, coro).
+- As referências pedidas (heavy/thrash, metal sinfônico gótico e trilha gótica de Castlevania, metal neoclássico) guiaram escalas, andamentos, timbres e tipos de progressão. Melodias e riffs são originais, gerados por motivos e contornos próprios.
+
+**HUD e menus**
+- Status no canto inferior esquerdo, como em BG3: retrato em medalhão com o nível, PV, XP, ouro, tochas, sequência, Maré e Moral. A câmera passa a considerar o HUD, e o herói nunca fica escondido atrás dele. O minimapa e os avisos ficam no alto.
+- Ícones gravados em metal (SVG) no lugar dos emojis no HUD e nas abas do menu. Os demais emojis da interface ganham cor contida de metal e pergaminho.
+- Cores roxas genéricas trocadas por ferro neutro em todo o CSS e nas telas de UI. Fontes serifadas em toda a interface; números tabulares e textos que quebram em vez de estourar.
+
+**Seta-guia da missão rastreada** (`js/seta.js`): seta discreta e translúcida em volta do herói, com a distância em passos. Aponta para o lugar da etapa no Vale. Na vila, aponta para quem deu a missão ou para a porta da casa dele; dentro de casas, para a saída. Some quando você chega.
+
+**Clima mais realista** (`js/clima.js`)
+- Chuva em três camadas de profundidade, inclinada por rajadas de vento variáveis. Cortinas de chuva passam com o vento, e ondas se abrem nas poças (presas ao chão, não à tela). A chuva também molha e esfria a cena.
+- Neblina em três camadas de ruído com paralaxe e ondulação lenta, cinza frio (dourada ao amanhecer), com clareira em volta do herói.
+- Relâmpago fractal por deslocamento do ponto médio, com galhos e brilho, e clarão em pulsos somado à luz da cena.
+
+**Nada escuro ou saturado demais**: a luz da Inércia alta deixou de ser roxa e virou cinzenta e sem cor. Escuridão máxima, vinheta, véu da neblina e tom da noite ficaram mais suaves e menos saturados.
+
+## v21 — Interface de metal, campanha sombria, progressão SRD e companheiros
+
+**Interface em metal que muda com a Inércia** (`js/hudmetal.js`, `css/v21.css`)
+- HUD, menu de pausa (antes papiro), diário de missões, painéis, diálogos, escolhas, popups, avisos e barra de combate agora são placas escuras com molduras de metal, serifa e cores contidas, no espírito de Baldur's Gate 3, em escala menor no celular.
+- Cinco estágios: ruína enferrujada e rachada (lascas nas bordas, rebites corroídos) → ferro corroído → aço escuro → aço polido → prata gravada. As texturas são geradas em canvas (ruído escovado, manchas de ferrugem, picadas, riscos, chanfro, gravação, rebites, rachaduras) e trocam sozinhas quando a Maré da Inércia muda. O texto continua claro sobre fundo escuro em todos os estágios.
+- Retratos nos diálogos sem fundo. Nhor-Kaal ganhou um retrato pálido, frio e dessaturado.
+
+**Música que acompanha a Inércia** (`js/audio.js`)
+- Inércia alta: andamento mais lento, escala escurecida (menor/frígio), notas que somem, melodia uma oitava abaixo, drone grave com segunda menor ou trítono e filtro abafado. Inércia baixa: andamento pleno, terça acima da melodia, quinta no baixo, sino claro e filtro aberto.
+
+**Progressão como no SRD**
+- Tabela de XP do SRD (300, 900, 2.700…). O XP de cada atividade é escalado pelo encontro médio do seu nível; teto diário (depois de 2× só 25% conta).
+- Ouro escasso: a riqueza esperada por nível, que guia as recompensas, ficou bem menor e cresce devagar.
+- Treino: ao digitar carga e repetições aparecem a **classe de dificuldade** (Aquecimento, CD 10 Fácil, CD 13 Médio, CD 16 Difícil, CD 19 Mortal, pela fração do seu melhor e1RM), a carga de referência de cada CD para aquelas repetições e o **XP antes de salvar**. Saves antigos são convertidos sem perder nível.
+
+**Campanha reescrita** (`js/missoes21.js`)
+- 10 missões principais e 20 secundárias, mais adultas e menos presas ao treino, inspiradas em Curse of Strahd e nos contos de horror ao estilo do Guia de Van Richten para Ravenloft (Casa das Lamentações, Anatomista do Gelo, Baile das Máscaras Paradas, Rainha de Sal, A Caçada, Ratos de Debaixo da Ponte, Relógio Que Bate Treze, Carne da Minha Carne…). Etapas de investigação por conversa, algumas com teste de perícia.
+- Missões não exigem um nível por missão: cada uma mostra o nível recomendado e a dificuldade para você (Trivial, Adequada, Perigosa, Mortal).
+- Visitas do Rei da Inércia em várias rodadas, com manipulação pesada (ele usa seus dias parados, seu companheiro e sua última resposta). Ceder aumenta a Maré; resistir sobe a Moral.
+
+**Companheiros** (`js/recrutas.js`, aba **Grupo** do menu)
+- Mercenários por contrato semanal na Taverna da Tavi (Bento, Mira, Irmão Oswin, Grael). Os mais fortes só vêm por afinidade e, alguns, depois das missões deles (Capitã Lúcia, Mestre Ferrão, Irmã Aurora, Eruvim, Ilara, General Hornfel).
+- Até 3 no grupo. Sobem de nível com você usando a ficha da classe e da subclasse (ataques extras, magia em área por combate), lutam ao seu lado e **seguem você pelo mapa**.
+
+## v20 — Caminhada e props pintados
+
+**Caminhada "fingida"** (tokens vistos de cima não têm animação de andar)
+- Ao andar, o token ginga os ombros (gira ±5°), sobe e desce a cada passo e estica de leve; herói e moradores mostram as pontas das botas alternando à frente e atrás do corpo e soltam um pouco de poeira a cada passo. Entra e sai suavemente quando começa e para. Respeita "reduzir movimento" do sistema.
+
+**Props no estilo dos tokens** (`js/props.js`)
+- Baú (fechado/aberto com moedas), placa, barril, tonéis, bigorna no toco, braseiro com brasas e fogo, poço, tenda, caixa de tochas, santuário, armadilha, rocha, cerca, árvore (viva, outono, morta) e pinheiro, além de toda a mobília dos interiores (cama, mesa, cadeira, banco, estante, altar, lareira, fogão, balcão, espelho, planta, vaso, caldeirão, bancada, mapa, púlpito com livro, estátua, pilar, armeiro, fornalha, saco, fonte, trono, cripta, alçapão, colchão, quadro, luz).
+- Cada peça é montada por partes com material (tábuas, madeira com veio, metal com ferrugem, pedra, tecido, folhas), chanfro iluminado de cima-esquerda, oclusão nas bordas, linha interna escura entre as partes, contorno único no grupo e sombra de contato — o mesmo fluxo da Forgotten Adventures. Desenhadas em 3× a resolução e reduzidas na tela.
+
+## v19 — Tokens em vista de cima de verdade
+
+**O que a pesquisa mostrou** (Forgotten Adventures, tokens do sistema dnd5e/Foundry, 2-Minute Tabletop, tutoriais de sprite top-down)
+- Tokens "top-down" bons são **ortográficos de verdade**: câmera em cima, cabeça e ombros cobrindo o resto, sem pose de "pescoço quebrado"; por isso podem **girar** para mostrar para onde a criatura olha.
+- Contorno escuro único no grupo (não em cada peça), da mesma espessura em toda a biblioteca; sombreamento em 2–3 passadas e **luz tão importante quanto a sombra** (topo da cabeça, ombros, antebraços).
+- Leve exagero de tamanho para ler bem com zoom baixo; partes recoloríveis separadas (roupa, pele, detalhes) para gerar variantes.
+- Os tokens do pacote dnd5e do Foundry são arte de retrato para os "anéis dinâmicos" (sujeito + anel + fundo), não vista de cima, e a licença deles prende o uso ao Foundry: não entram aqui.
+
+**O que mudou**
+- O herói e os moradores deixaram de ser bonecos em vista frontal e passaram a usar a mesma família de arte pintada dos monstros (Caeora): cavaleiro, veterano, guarda, berserker, espião, assassino, nobre, mago, arquimago, fanático, sacerdote, acólito, druida, batedor, plebeu e outros. A base sai da classe e da armadura (pode ser trocada na aba Token do criador).
+- Recoloração por máscara de matiz: a pele pintada vira o tom escolhido (mantendo luz e sombra de cada pixel) e a cor principal da roupa vira a cor da aba Roupa, um pouco mais sóbria. Moradores têm base própria (Lúcia cavaleira, Aurora acólita, Eruvim arquimago, Tavi e aldeões plebeus…).
+- O token do herói **gira** para onde anda, como os monstros, e recebe a mesma luz de recorte e sombra projetada.
+- Tamanho normalizado: o quanto o desenho ocupa o quadro é medido e tokens "magros" (goblin, plebeu) crescem até 35% para ficarem legíveis; criaturas Miúdas e Pequenas ficaram um pouco maiores.
+- O boneco montável continua disponível: Config → Tokens → Boneco montável (ou no criador).
+
+## v18 — Cenário pintado sem grade, construções novas e dados legíveis
+
+**Chão sem quadriculado** (`js/texturas.js`)
+- Cada terreno virou um material de 256×256 pixels pintado em espaço de mundo, sem emenda: ruído fractal para manchas de tom, Voronoi para pedras, seixos e lajes (cada pedra com cor própria, chanfro iluminado de cima-esquerda, juntas escuras com sujeira e musgo) e folhas de grama em riscos curtos.
+- A fronteira entre terrenos é decidida por *domain warp*: cada pixel consulta o tile numa posição deslocada por ruído, então margens de lago, trilhas e campos ficam orgânicas em vez de seguir a grade. Na faixa de transição o chão escurece (margem úmida na água).
+- Manchas de grande escala (multiplicadas, suaves) quebram a repetição do material. Praça, ponte e pisos continuam com borda reta (são construídos).
+- Masmorras: lajes irregulares por tema e topo de parede de cascalho; as linhas claras das bordas das paredes ficaram discretas.
+- Combate: as áreas de movimento, alcance e perigo são preenchidas num só caminho, sem a fresta de 1 px entre tiles que desenhava uma grade.
+
+**Construções**
+- Telhados com fiadas de telha ou ardósia desencontradas, cada telha com tom próprio, borda de baixo pegando luz e de cima na sombra, cumeeira, água de trás mais clara (vista 3/4), beirais escuros, musgo, escorrimentos e telhas faltando (muitas mais nas ruínas). Cores dessaturadas e sombrias.
+- Fachada visível na última linha do prédio: pedra irregular (templo, quartel, igreja, cidadela) ou enxaimel com reboco sujo e vigas escuras; janelas com luz fraca, peitoril, base de pedra. Porta em arco de pedra, de tábuas com ferragens e degrau.
+- Chaminé de pedra com boca de fuligem e sombra; oclusão no chão em volta do prédio. Muros de pedra com topo de cascalho e face frontal.
+
+**Sombras**
+- A sombra de personagens e monstros (e a oclusão no pé) é recortada para não subir em telhados, topo de muros, paredes internas nem paredes da masmorra. A fachada continua recebendo sombra, como uma parede real.
+
+**Dados**
+- Em combate, o dado gira por mais tempo e desacelera antes de parar (cerca de 1,1 s girando e 1,35 s parado), e ficou maior. O golpe só "acerta" ou "erra" na tela depois que o dado para; tocar na tela ainda acelera, e a velocidade de batalha das Configurações também vale para os dados.
+
+Técnicas consultadas: Voronoi/Worley para calçamento e chanfro por detecção de borda; modulação por ruído em espaço de mundo e "splatter tiles" para apagar a grade; pintura de miniaturas (lavagem escura nos rebaixos, pincel seco nas arestas, variação de cor por pedra/telha, sombra complementar entre telhas).
+
+## v17 — Sensação de jogo, táticas mais fáceis e desempenho
+
+**Desempenho**
+- Pós-processamento (contraste, gradação de cor por hora/clima, dessaturação na chuva, brilho difuso, desfoque de profundidade, véu noturno) saiu do canvas 2D — que fazia 3 a 4 cópias da tela inteira por quadro — e virou um único passe no shader WebGL (`crt.js`). O CRT também deixou de reduzir a tela em canvas 2D. No perfil de CPU, o tempo do quadro gasto nessas cópias foi de ~85% para ~0%.
+- Qualidade automática: mede o tempo de quadro e baixa/sobe a resolução interna (1×–2×). Opções Alta, Equilibrada e Economia (30 quadros/s, menos bateria) em Config → Desempenho.
+- Nada é desenhado com o app em segundo plano; buffers de luz reaproveitados em vez de recriados a cada quadro.
+
+**Sensação de combate (game feel)**
+- Hit stop: o mundo congela por 3–10 centésimos no impacto (mais no crítico).
+- Tremor de câmera por "trauma" (soma nos golpes, decai sozinho; deslocamento = trauma²). Pode ser desligado; respeita "reduzir movimento" do sistema.
+- Barra de vida com faixa clara que escorre depois do dano; vibração no crítico e quando o herói leva golpe forte; bordas pulsando em vermelho com vida ≤ 25%.
+
+**Táticas e conforto**
+- Previsão de ataque: no modo Atacar, cada inimigo mostra chance de acerto (com vantagem/desvantagem) e dano médio; ☠ quando provavelmente cai.
+- Zona de perigo (botão ⚠ na faixa de iniciativa): casas que os inimigos alcançam no próximo turno.
+- Desfazer movimento: enquanto o herói só andou no turno (sem ataque de oportunidade nem ação), o botão ↶ Desfazer volta a posição e o deslocamento.
+- Velocidade das animações de batalha 1×/1,5×/2×/3× (Config → Combate); tocar na tela continua acelerando 4×.
+- Limites: testado só em navegador simulado (Chromium com renderização por software, onde os números de FPS não valem para celular); a previsão não considera resistências nem ataques extras de subclasse.
+
+## v16 — Roupa vestida linha a linha sobre o corpo
+
+- Cada corpo, roupa e calça tem um perfil de silhueta (bordas esquerda/direita em 64 alturas; `tools/arte/tokens/perfis.py`).
+- A roupa é desenhada linha a linha: do pescoço até o fim das mangas, a borda da peça coincide com a borda do corpo naquela altura (ombros, braços e cotovelos cobertos, sem pele aparecendo nem tecido sobrando); abaixo das mangas, mantém a largura natural para as mãos ficarem à mostra.
+- Alinhamento vertical em 3 pontos: gola no pescoço, parte mais larga da peça na parte mais larga do corpo, fim da manga no pulso.
+- A calça também segue a silhueta das pernas; bordas suavizadas entre linhas e filtro contra tiras finas (cintos, franjas).
+
+## v15 — Só sprites no padrão de qualidade
+
+- **Monstros**: ficaram só os tokens pintados do Caeora (318). Os 23 tokens em estilo vetorial/"fofo" (olho arcano, mãos e objetos animados, kraken, verme púrpura, tartaruga-dragão, Rei da Inércia etc.) foram removidos; cada um usa um token pintado parecido (ex.: Rei da Inércia → espectro sombrio, objetos animados → armadura animada, kraken → polvo gigante).
+- **Peças do herói/NPC**: removidas as cabeças, chapéus e roupas da folha pequena/borrada (123 peças). Ficaram 30 cabeças, 22 chapéus/elmos/capuzes e 51 roupas grandes e nítidas, além de corpos, calças, botas, armas e escudos.
+- Removidas as camadas antigas do token de herói (`assets/tokens/heroi`) e o boneco 8-bit de reserva no mapa e na batalha; draconatos também usam o boneco pintado.
+- Recoloração da pele não tinge mais o cabelo castanho.
+- Limites: ficaram menos opções de roupas longas (mantos de mago); retratos frontais e ícones não mudaram.
+
+## v14 — As 12 classes do SRD 5.2, subida de nível com escolhas e magias preparadas
+
+- **12 classes** (SRD 5.2): Bárbaro, Bardo, Bruxo, Clérigo, Druida, Feiticeiro, Guerreiro, Ladino, Mago, Monge, Paladino e Patrulheiro, cada uma com sua subclasse do SRD (Trilha do Berserker, Colégio do Conhecimento, Patrono Ínfero, Domínio da Vida, Círculo da Terra, Feitiçaria Dracônica, Campeão, Ladrão, Evocador, Mão Espalmada, Juramento da Devoção, Caçador). O SRD só traz uma subclasse por classe.
+- Características de todos os níveis 1–20 com texto da tradução comunitária (`js/dados/classes_srd.js`, gerado por `tools/dados/importar_classes.py` a partir do dnd5e 6.1.x). Cada característica mostra se é **⚙️ automática no jogo** ou **📜 narrativa** (exploração, perícias, viagem).
+- **Painel de subida de nível** abre sozinho: o que o nível trouxe, PV, proficiência, espaços de magia e as escolhas — estilo de luta, Ordem Divina/Primordial, terra do druida, metamagias, invocações místicas, Aumento no Valor de Atributo ou talento (Alerta, Atacante Selvagem, Imobilizador), bênção épica no 19, Arcanum Místico, Maestria de Magias e Assinatura Mágica. Dá para rever qualquer nível depois (Ficha → Habilidades → Classe e escolhas).
+- **Magias preparadas e aprendidas**: truques e preparadas no limite da tabela de cada classe; o Mago aprende 2 magias por nível no grimório (6 no 1º) e prepara a partir dele; Clérigo, Druida, Mago, Paladino e Patrulheiro refazem a lista fora de combate; Bardo, Feiticeiro e Bruxo trocam ao subir de nível. Magias sempre preparadas da subclasse não contam no limite. Na luta só aparecem as preparadas.
+- **Mecânicas em combate** (entre outras): Fúria, Ataque Imprudente, Frenesi e Golpe Brutal; Inspiração de Bardo e Palavras de Interrupção; Raio Místico com raios por nível, Rajada Agonizante/Repulsora, Pacto da Lâmina, Golpe Místico, Bênção do Tenebroso e Lançar no Inferno; Centelha Divina, Expulsar/Incinerar Mortos-Vivos, Golpes Abençoados, Intervenção Divina; Forma Selvagem (lobo, pantera, urso, aranha) e Auxílio da Terra; Artes Marciais, Rajada de Golpes, Defesa Paciente, Passo do Vento, Golpe Atordoante, Desviar Ataques, Palma Vibrante; Marca do Caçador grátis, Presa do Caçador, Véu da Natureza; Golpes Ardilosos e Golpes Desleais; Pontos de Feitiçaria, criar espaços e metamagias; magias de pacto; proficiência em salvaguardas, Aura de Proteção, Indomável, Evasão e Esquiva Sobrenatural.
+- **Descanso curto** (2×/dia, na Ficha): Dados de Vida e recursos de descanso curto (espaços de pacto, foco, Surto de Ação…). **Astúcia Mágica** do Bruxo.
+- Listas de magias das 12 classes (SRD 5.1, as do 5.2 ainda não estão no pacote) e 28 magias novas de Bardo/Druida/Patrulheiro com efeito no jogo.
+- Saves antigos: as escolhas são feitas automaticamente e um aviso convida a revisar.
+- Dificuldade: `AJUSTE_CLASSE` recalibrado para as 12 classes com `tools/tuneclasses.mjs` (~62% de vitória contra chefes nas simulações).
+- Limites: a Forma Selvagem usa 4 feras fixas; Magia Sutil e Magia Transmutada são só narrativas (Estendida dá vantagem na concentração); Inspiração de Bardo só vale para aliados (o SRD não permite usar em si); a "Armadura Arcana" sempre ativa do Mago continua como regra da casa. Não testado em celular real.
+
+## v13 — Tokens pintados vistos de cima
+
+- Herói, NPCs e inimigos humanoides agora usam bonecos pintados (folhas de peças enviadas pelo autor): 13 corpos, 70 cabeças, 62 chapéus/elmos/capuzes, 94 roupas, 10 calças, 16 botas, armas e escudos (`assets/tokens/td`, catálogo em `js/dados/tokpecas.js`, compositor em `js/tokpintado.js`).
+- As roupas são distorcidas para vestir o corpo: gola no pescoço, mangas na envergadura dos braços, tronco achatado em trapézio (perspectiva de cima); mantos longos cobrem as pernas. Um pescoço sombreado tapa o buraco da gola.
+- Pele do corpo e do rosto recolorida para o tom escolhido sem perder o sombreado. Proporções unificadas: cabeça, chapéu, arma e escudo são medidos pelo corpo.
+- O boneco não gira mais: olha para a frente e espelha ao andar para a esquerda. Desenho em resolução de tela (sem borrão) e luz de recorte mais suave nos tokens pintados.
+- Criador de personagem: nova aba **🧍 Token** (corpo, cabeça, chapéu/elmo, roupa, calça, botas, sortear, automático) e prévia no topo com o token pintado. NPCs ganham combinação automática pela aparência e classe.
+- Recorte das folhas: `tools/arte/tokens/` (seg.py, anc.py, exportar.py).
+- Limites: draconatos continuam com o token antigo; orelhas de elfo, chifres de tiefling e barbas não aparecem no boneco pintado; não testado em celular real.
+
+## v12 — Iluminação "2D-HD" e cenário mais realista
+
+- **Luz dos efeitos**: magias e golpes acendem uma luz colorida no mapa (fogo laranja, gelo azul, cura verde…) que ilumina chão, tokens e paredes enquanto o efeito dura.
+- **Luz nos personagens**: tokens recebem tom ambiente (azulado à noite, roxo na Tenebra), borda clara do lado da luz (sol, tocha ou magia mais próxima) e lado oposto mais escuro.
+- **Névoa em camadas com parallax** e raios de sol entre as nuvens; à noite a neblina/chuva escurece e esfria em vez de ficar leitosa.
+- **Objetos altos com perspectiva**: árvores, postes e casas se inclinam levemente conforme a posição na tela (substitui o "sprite stacking" de verdade, que exigiria arte em fatias).
+- **Textura de chão** ancorada no mundo e **gradação de cor** por hora e clima (manhã fria, pôr do sol laranja, noite azul, chuva dessaturada).
+- **Relevo por normal map automático** (WebGL): os ladrilhos ganham volume conforme o sol e as luzes; brilho especular no chão molhado. Pode ser desligado em Config → Efeitos 3D → Relevo.
+- Mira de magia em área: a câmera para de deslizar enquanto você escolhe o ponto, para o segundo toque cair no mesmo ladrilho.
+- Limite: o realismo ainda depende das texturas atuais do tileset; não foi testado em celular real, só em navegador simulado.
+
+## v11 — Atualização garantida, sombras dinâmicas e efeitos 3D
+
+- **Correção importante de atualização**: o service worker antigo só ativava a versão nova depois de baixar ~1000 imagens e servia o código do cache primeiro, então o jogo continuava rodando versões velhas (por isso correções de combate pareciam não ter entrado). Agora o código vem da rede primeiro (cache só offline), a instalação é imediata, o cache de imagens muda de nome quando qualquer imagem muda (tokens novos aparecem) e a página recarrega sozinha uma vez quando há versão nova.
+- **Sombras**: oclusão escura no pé de todo personagem e sombra projetada mais contrastada, com núcleo nítido + penumbra borrada, que **estica, encolhe e gira** conforme a posição em relação ao sol e às tochas/luzes (inclusive tokens pintados).
+- **Efeitos 3D**: personagens sobem do chão a cada passo (a sombra fica no chão), leve esticar/achatar, profundidade de campo (topo e base da tela desfocados) e realce de contraste tipo lente. Menu → Sistema → Efeitos 3D (liga/desliga).
+- A fila de iniciativa se atualiza assim que alguém morre, foge ou se rende.
+
+## v10 — Filtro de TV antiga (CRT)
+
+- Shader **Lottes CRT** (Timothy Lottes, domínio público; adaptado do efeito para Construct 3 enviado pelo autor) reescrito em WebGL puro em `js/crt.js`: o mapa é reduzido a uma "resolução de TV" e redesenhado com linhas de varredura, máscara de fósforo RGB, desfoque horizontal leve, curvatura de tubo e vinheta, o que esconde a baixa resolução.
+- **Menu → Sistema → Filtro de TV antiga**: Desligado, Suave (padrão) e Forte. O Forte também põe linhas finas sobre a interface.
+- Se o aparelho não tiver WebGL, o jogo segue sem o filtro.
+
+## v9 — Retratos ilustrados por camadas (estilo Picrew)
+
+- Peças recortadas das folhas do **Conclave Hero Forge** (arte enviada pelo autor do jogo, gerada por IA e liberada para uso): 93 rostos (incluindo **expressões/bocas** de dois personagens), 47 cabelos, 18 barbas, 68 roupas (túnicas, couro, mantos, cota, placas, capuzes), 12 capas e 10 elmos, em `assets/retrato/` (catálogo em `js/dados/retratos.js`; scripts de recorte em `tools/arte/retratos/`).
+- **Criador de personagem**: nova aba **🖼 Retrato** com prévia grande e grade de miniaturas: Rosto, Expressão, Cabelo e Barba (rostos calvos), Roupa, Capa e Elmo, além de "Sortear retrato".
+- **Visão frontal ilustrada** do herói (ficha) e de **todos os NPCs** (diálogos, aba Pessoas e comerciantes nas lojas). Cada NPC ganha uma combinação fixa escolhida pela aparência dele: gênero, tom de pele, cor do cabelo, barba, armadura e classe.
+- Enquanto as peças carregam, o jogo mostra o retrato antigo em pixel e troca sozinho quando ficam prontas.
+
+## v8 — Combate mais fluido e tokens pintados
+
+- **Magia com um toque** (segurar mostra detalhes). Magias em área já abrem com o **melhor centro sugerido**; arraste o dedo/mouse para mover o centro (mira visível) e escolha o círculo ali mesmo.
+- **Fila de iniciativa** centralizada, com a vida embaixo de cada retrato; a imagem de cada criatura não muda mais durante a luta.
+- **HUD de combate** mais compacto no celular.
+- **Analógico** no lugar do direcional (8 direções no mapa e no combate; WASD no PC). **Limites visuais**: borda azul = até onde o herói anda, vermelha = alcance da arma, amarela = alcance da magia.
+- **Tokens pintados da Caeora** para 318 criaturas do SRD (`assets/tokens/mon`, mapa em `js/dados/tokcaeora.js`). O autor do jogo informou ter licença da Caeora; o texto original da licença está em `assets/tokens/mon/LICENCA-CAEORA.txt`. Criaturas sem arte dela continuam com o token antigo.
+
 ## v7 — Menu de papiro, diário pessoal, ficha em slots, barra de ações e lojas
 
 - **Menu de pausa em papiro** (botão MENU / tecla M), com marcadores laterais: **🗺️ Mapa** (mapa do Vale com as missões e **minimapa** no jogo mostrando as rastreadas; principais ★ e secundárias ◆), **📜 Missões** (andamento, feitas, a descobrir, com etapas, recompensas e *Rastrear*), **👥 Pessoas** (descrição, história que se desbloqueia com a afinidade, o que você já viveu com cada um e **no que ele vem se tornando**), **📖 Glossário** (monstros, itens, lugares e lore **já encontrados**), **🛡️ Herói**, **📚 Crônica** e **⚙️ Sistema**.

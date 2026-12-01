@@ -1,3 +1,4 @@
+import { prontos, retratoDe, carregar } from './retratos.js';
 // Ficha do herói em estilo RPG: boneco visto de frente com os slots de equipamento ao redor, mochila em slots quadrados com ícones,
 // descrição do item selecionado, aba de habilidades (classe e magias), atributos e conquistas. Usada pelo menu de pausa e pela Casa.
 import * as St from './store.js';
@@ -7,6 +8,8 @@ import { GRUPOS_TREINO, ATR_FONTE, CONQUISTAS, RAR_COR } from './conteudo.js';
 import { esc, fmt, toast, rerender } from './uibase.js';
 import { tierTag, barra, descItem, raridadeTag, catIcone, recursosHtml } from './uiutil.js';
 import { precoVenda } from './economia.js';
+import * as C5 from './classes.js';
+import { abrirPainel } from './uibase.js';
 import * as Rn from './render.js';
 import * as Au from './audio.js';
 
@@ -37,7 +40,7 @@ export function icoFeat(nome) {
   const n = String(nome).toLowerCase(); const t = [[/fôlego|folego/, '💨'], [/surto/, '⚡'], [/fúria|furia/, '🔥'], [/furtiv/, '🗡️'], [/ardil|esquiva|astúcia/, '🌀'], [/sorte/, '🍀'], [/mãos|maos|cura|preservar/, '🙏'], [/canal|divin|expuls/, '☀️'], [/destrui|smite/, '⚔️'], [/magia|conjura|arcan|recup|grim/, '✨'], [/ataque extra|ataque/, '🗡️'], [/indom/, '🛡️'], [/crítico|critico/, '🎯'], [/sentido|percep|intuição/, '👁️'], [/aura|juramento/, '🌟'], [/estilo|luta/, '🥋'], [/perícia|pericia|especial/, '📚']];
   return (t.find(([re]) => re.test(n)) || [0, '✦'])[1];
 }
-const retratoFrente = (k = 6) => { const c = Rn.spriteHeroi(S(), 'baixo', 'idle'); return `<img class="fc-frente" alt="Herói visto de frente" src="${c.toDataURL()}" width="${c.width * k}" height="${c.height * k}">`; };
+const retratoFrente = (k = 6) => { const s = S(); const r = prontos() && retratoDe(Rn.apDe(s), Rn.visDe(s), 400, 460); if (r) { const W = 28 * k; return `<img class="fc-frente ilus" alt="Retrato do herói" src="${r.toDataURL('image/webp', 0.9)}" width="${W}" height="${Math.round(W * 1.15)}">`; } carregar(); const c = Rn.spriteHeroi(s, 'baixo', 'idle'); return `<img class="fc-frente" alt="Herói visto de frente" src="${c.toDataURL()}" width="${c.width * k}" height="${c.height * k}">`; };
 export const usavelFora = (it) => !!(it && (it.selo || it.pvMax || it.curaPerm || it.cura || it.restaura || it.escudoSeq || it.insp));
 const valorRef = (it) => precoVenda(it);
 
@@ -82,7 +85,7 @@ export function abaEquipamento() {
 export function abaHabilidades() {
   const s = S(), d = St.der(), cls = CLASSES[s.heroi.cls], pn = R.progressoNivel(s.heroi.xp);
   const feats = cls.feats.map(([n, nome, desc]) => ({ chave: 'c:' + nome, n, nome, desc, ok: n <= s.heroi.nivel }));
-  const mags = d.conj ? Object.entries(MAGIAS).filter(([, m]) => m.cls.includes(s.heroi.cls) && m.nv <= (s.recursosMax.slots.length || 0)).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.nv - b.nv || a.nome.localeCompare(b.nome, 'pt')) : [];
+  const prontas = C5.magiasProntas(s.heroi); const mags = d.conj ? Object.entries(MAGIAS).filter(([id]) => prontas.has(id)).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.nv - b.nv || a.nome.localeCompare(b.nome, 'pt')) : [];
   const abas = [['classe', `Classe (${feats.filter((f) => f.ok).length}/${feats.length})`]]; if (mags.length) abas.push(['magias', `Magias (${mags.length})`]);
   if (!abas.some((a) => a[0] === fHabFiltro)) fHabFiltro = 'classe';
   let grade = '', det = '';
@@ -94,7 +97,8 @@ export function abaHabilidades() {
     det = sel ? `<div class="det" style="--rar:#6a5aff"><div class="det-ic"><span class="sl-em grande">${icoMagia(sel)}</span></div><div class="det-txt"><h4>${esc(sel.nome)}</h4><div class="det-tags"><span class="tag" style="background:#6a4aa8">${sel.nv ? sel.nv + 'º círculo' : 'Truque'}</span>${sel.dado ? `<span class="tag" style="background:#a8503a">${esc(sel.dado)} ${esc(sel.dano || '')}</span>` : ''}</div><p class="det-desc">${esc(String(sel.desc || '').replace(/\s*\[[^\]]*\]/g, ''))}</p></div></div>` : '';
   }
   return `<div class="fc-hab"><div class="fc-heroi grande">${retratoFrente(9)}<div class="fc-pedestal"></div><div class="fc-nome">${esc(s.heroi.nome)}<small>${cls.emoji} ${esc(cls.nome)} · nível ${s.heroi.nivel}</small></div>
-      <div class="fc-barras"><div class="peq">PV ${s.heroi.hp}/${d.hpMax}</div>${barra(s.heroi.hp, d.hpMax, 'ok')}<div class="peq">${pn.lendario ? 'Lendário ' + pn.rank : `XP ${fmt(pn.atual)}/${fmt(pn.falta)}`}</div>${barra(pn.atual, pn.falta)}</div>${recursosHtml(s.recursos, s.recursosMax)}</div>
+      <div class="fc-barras"><div class="peq">PV ${s.heroi.hp}/${d.hpMax}</div>${barra(s.heroi.hp, d.hpMax, 'ok')}<div class="peq">${pn.lendario ? 'Lendário ' + pn.rank : `XP ${fmt(pn.atual)}/${fmt(pn.falta)}`}</div>${barra(pn.atual, pn.falta)}</div>${recursosHtml(s.recursos, s.recursosMax)}
+      <div class="linha fc-cls-bt" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn peq ${(s.heroi.pend || []).length ? 'pri' : ''}" data-act="f-nivel">🆙 Classe e escolhas${(s.heroi.pend || []).length ? ' (!)' : ''}</button>${d.conj ? '<button class="btn peq" data-act="f-magias">📚 Magias</button>' : ''}<button class="btn peq" data-act="f-curto">⛺ Descanso curto (${2 - (s.diario.curtos || 0)}/2)</button>${s.recursos.cont.astucia > 0 ? '<button class="btn peq" data-act="f-astucia">👁️ Astúcia Mágica</button>' : ''}</div></div>
     <div class="fc-habs"><div class="pp-sub">${abas.map(([k, n]) => `<button class="${fHabFiltro === k ? 'sel' : ''}" data-act="f-hab-aba" data-k="${k}">${n}</button>`).join('')}</div><div class="sl-grade hab">${grade}</div>${det ? `<div class="fc-det">${det}</div>` : '<p class="peq suave fc-dica">Toque em uma habilidade para ler a descrição.</p>'}</div></div>`;
 }
 
@@ -127,6 +131,10 @@ export const acoesFicha = {
   'f-equipar': (el) => { const r = St.equipar(el.dataset.id); if (r.erro) toast(r.erro); else { Au.sfx('confirm'); fSel = null; } rerender(); },
   'f-usar': (el) => { const r = St.usarForaDaMasmorra(el.dataset.id); toast(r.erro || r.msg); if (r.msg) { Au.sfx('heal'); if (!St.invQtd(el.dataset.id)) fSel = null; } rerender(); },
   'f-hab': (el) => { fHabSel = fHabSel === el.dataset.id ? null : el.dataset.id; rerender(); },
+  'f-nivel': () => abrirPainel('nivel'),
+  'f-magias': () => abrirPainel('magias'),
+  'f-curto': () => { const r = St.descansoCurto(); if (r.erro) { toast(r.erro); return; } Au.sfx('heal'); toast(`Descanso curto: +${r.cura} PV e recursos de descanso curto recuperados (${r.resto} restante${r.resto === 1 ? '' : 's'} hoje).`); rerender(); },
+  'f-astucia': () => { const r = St.astuciaMagica(); toast(r.erro || `Astúcia Mágica: +${r.n} espaço(s) de pacto.`); rerender(); },
   'f-hab-aba': (el) => { fHabFiltro = el.dataset.k; fHabSel = null; rerender(); },
 };
 export const resetarSelecao = () => { fSel = null; fHabSel = null; };

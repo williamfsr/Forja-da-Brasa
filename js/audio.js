@@ -1,4 +1,5 @@
-// Áudio 8-bit sintetizado em tempo real (WebAudio). Sem arquivos externos.
+// Áudio sintetizado em tempo real (WebAudio). Sem arquivos externos.
+import { criarMotor } from './musica.js';
 let ctx = null, mestre = null, ligado = true, musOn = false, faixaAtual = null, timerMus = null, passo = 0;
 
 function iniciar() {
@@ -7,7 +8,7 @@ function iniciar() {
   return ctx;
 }
 export function destravar() { iniciar(); }
-export function configurar({ som, musica }) { ligado = som !== false; musOn = !!musica; if (!musOn) pararMusica(); else if (faixaAtual) tocarMusica(faixaAtual, true); }
+export function configurar(cfg) { const { som, musica, qual } = cfg || {}; try { import('./render.js').then((R) => R.definirQualidade(qual || 'auto')); import('./tokens.js').then((T) => { if (cfg) { if (cfg.tokEstilo) T.ESTILO_TOKEN.v = cfg.tokEstilo; else cfg.tokEstilo = T.ESTILO_TOKEN.v; } }); } catch (e) { /* */ } ligado = som !== false; musOn = !!musica; if (!musOn) pararMusica(); else if (faixaAtual) tocarMusica(faixaAtual, true); }
 
 function nota(freq, t0, dur, tipo = 'square', vol = 0.5, slide = 0, destino = null) {
   if (!ctx) return;
@@ -73,20 +74,15 @@ const FAIXAS = {
   batalha: { bpm: 150, melo: [69, 69, 0, 72, 69, 0, 76, 0, 74, 74, 0, 72, 69, 0, 67, 0], baixo: [45, 0, 45, 45, 0, 45, 45, 0, 43, 0, 43, 43, 0, 43, 43, 0], tipoM: 'square', vol: 0.1 },
   chefe: { bpm: 160, melo: [64, 64, 0, 67, 64, 0, 71, 0, 70, 70, 0, 67, 64, 0, 62, 62], baixo: [40, 40, 0, 40, 40, 0, 40, 40, 38, 38, 0, 38, 38, 0, 38, 38], tipoM: 'sawtooth', vol: 0.08 },
 };
+// v22: a trilha vem de js/musica.js (banda de metal + orquestra em três fases ligadas à Inércia)
+let inercia = 3, motor = null;
+function obterMotor() { if (!motor && ctx) { motor = criarMotor(ctx, mestre); motor.definirInercia(inercia); } return motor; }
+export function definirInercia(v) { inercia = Math.max(0, Math.min(10, +v || 0)); if (motor) motor.definirInercia(inercia); }
+export function faseMusical() { return inercia >= 7 ? 'sombria' : inercia >= 5 ? 'gotica' : 'heroica'; }
 export function tocarMusica(id, forcar = false) {
-  faixaAtual = id; if (!musOn || !ligado) return; if (!iniciar()) return;
-  if (timerMus && !forcar && timerMus.id === id) return;
-  pararTimer(); const f = FAIXAS[id]; if (!f) return; passo = 0;
-  const dur = 60 / f.bpm / 2; let prox = ctx.currentTime + 0.05;
-  const tick = () => {
-    while (prox < ctx.currentTime + 0.3) {
-      const m = f.melo[passo % f.melo.length], b = f.baixo[passo % f.baixo.length];
-      if (m) nota(N(m), prox, dur * 0.9, f.tipoM, f.vol); if (b) nota(N(b), prox, dur * 1.6, 'triangle', f.vol * 1.4);
-      prox += dur; passo++;
-    }
-  };
-  tick(); timerMus = { id, h: setInterval(tick, 120) };
+  faixaAtual = id; if (!musOn || !ligado) return; if (!iniciar()) return; const m = obterMotor(); if (!m) return;
+  if (forcar) m.parar(); m.tocar(id);
 }
-function pararTimer() { if (timerMus) { clearInterval(timerMus.h); timerMus = null; } }
+function pararTimer() { if (timerMus) { clearInterval(timerMus.h); timerMus = null; } if (motor) motor.parar(); }
 export function pararMusica() { pararTimer(); }
 export function vibrar(ms = 30) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignorado */ } }

@@ -3,9 +3,10 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Riqueza acumulada esperada (em po) ao ficar no nível L, incluindo equipamento.
-export const RIQUEZA = (L) => 60 + 90 * Math.pow(L, 1.9);
+// v21: dinheiro escasso — bem abaixo das tabelas de tesouro; equipamento bom custa semanas de economia
+export const RIQUEZA = (L) => 25 + 38 * Math.pow(L, 1.8);
 // O jogador sobe de nível pelo treino real (XP só de treino, estudo, aeróbico e alimentação): ~1 nível por semana.
-export const DIAS_POR_NIVEL = 7;
+export const DIAS_POR_NIVEL = 11; // v21: progressão lenta, como o SRD (vários "encontros" por nível)
 export const ouroPorDia = (L) => (RIQUEZA(clamp(L, 1, 20) + 1) - RIQUEZA(clamp(L, 1, 20))) / DIAS_POR_NIVEL;
 export const PARTE = { missoes: 0.19, baus: 0.19, monstros: 0.115 }; // o resto vem de capítulos, eventos e vendas
 

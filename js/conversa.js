@@ -12,6 +12,8 @@ import * as Au from './audio.js';
 import { rel as relR, IMUNES, podeRomance, menuRomance, menuRude, modoInimigo, ehInimigo, estaPerdido, bomDia, mudarAfin, perderNpc, reiSabe } from './romance.js';
 
 import { Dados } from './dados.js';
+import * as Rc from './recrutas.js';
+import { VISITAS_21, TOPICOS_MISSAO } from './missoes21.js';
 const ATR_ROT = { FOR: 'Força', DES: 'Destreza', CON: 'Constituição', INT: 'Inteligência', SAB: 'Sabedoria', CAR: 'Carisma' };
 const S = () => St.S; const rnd = (n) => Math.floor(Math.random() * n);
 function ctx() {
@@ -24,7 +26,7 @@ const efeito = (G, e) => {
   if (!e) return; const s = S(), H = s.historia;
   if (e.moral) H.moral = Math.max(0, Math.min(100, H.moral + e.moral)); if (e.inercia) H.inercia = Math.max(0, Math.min(10, H.inercia + e.inercia));
   if (e.lore) { const p = Camp.lerPagina(s, e.lore); if (p) G.ui.toast(`📖 Nova página do Diário: ${p.t}`, 4200); } if (e.flag) H.flags[e.flag] = true; if (e.perde) perderNpc(e.perde); if (e.insp) s.heroi.insp = Math.min(3, (s.heroi.insp || 0) + e.insp); if (e.ouro) St.ganharOuro(e.ouro);
-  St.salvar(); G.ui.hud && G.ui.hud();
+  if (e.flag) St.salvaEmite(); else St.salvar(); G.ui.hud && G.ui.hud();
 };
 function teste(c, atr, dc) { const r = 1 + rnd(20), m = (c.mod && c.mod[atr]) || 0, t = r + m; Dados.teste20(r, { mod: m, dc, rot: ATR_ROT[atr] || atr, ok: t >= dc }); return { r, m, t, ok: t >= dc, txt: `* d20 ${r}${m >= 0 ? '+' : ''}${m} = ${t} contra CD ${dc} — ${t >= dc ? 'sucesso' : 'falha'}` }; }
 
@@ -57,11 +59,13 @@ export async function conversar(G, n, def, pf, ret, nome, extra) {
   const qs = () => Camp.QUESTS.filter((q) => q.npc === id && s.campanha.q[q.id]);
   const pred = n.painel ? { nome: (G.NOME_PAINEL && G.NOME_PAINEL[n.painel]) || 'o balcão' } : null; let abrir = false, sair = false, volta = 0;
   while (!sair) {
-    const opc = []; const topicos = (TOPICOS[id] || []).filter((t) => !t.req || t.req(c));
-    for (const t of topicos) opc.push({ id: 't:' + t.id, rot: t.rot, tom: t.tom, sub: vistos(id)[t.id] ? 'já conversado' : '' });
+    const opc = []; const topicos = [...(TOPICOS_MISSAO[id] || []), ...(TOPICOS[id] || [])].filter((t) => !t.req || t.req(c));
+    for (const t of topicos) opc.push({ id: 't:' + t.id, rot: t.rot, tom: t.tom || (t.id.startsWith('m_') ? (t.teste ? `Investigar · ${t.teste.atr} CD ${t.teste.dc}` : 'Investigar') : undefined), sub: vistos(id)[t.id] ? 'já conversado' : '' });
     for (const q of qs()) { const e = s.campanha.q[q.id]; opc.push({ id: 'q:' + q.id, rot: e.est === 'feita' ? `Sobre «${q.titulo}» (concluída)` : `Sobre «${q.titulo}»`, tom: q.tipo === 'principal' ? 'Missão' : 'Missão extra' }); }
     if (pred) opc.push({ id: 'serv', rot: serviçoFala(n.painel), tom: 'Serviço' });
     if (id === 'safira' && G.lojaSafira && c.flags.rei_derrotado) opc.push({ id: 'lojaS', rot: 'Ver as mercadorias de cura.', tom: 'Serviço' });
+    if (id === 'tavi' || n.painel === 'taverna') opc.push({ id: 'merc', rot: 'Tem gente procurando trabalho?', tom: 'Contratar', sub: 'mercenários por semana' });
+    if (Rc.RECRUTAS[id] && Rc.RECRUTAS[id].tipo === 'afinidade') { const ativo = Rc.ativos(s).includes(id); const pv = Rc.podeVirPorAfinidade(s, id, r.afin | 0); opc.push(ativo ? { id: 'rec-sai', rot: 'Fique por aqui um tempo.', tom: 'Grupo' } : { id: 'rec', rot: 'Venha comigo.', tom: 'Recrutar', sub: pv.ok ? `${Rc.RECRUTAS[id].cls} · ${Rc.RECRUTAS[id].sub}` : `precisa: ${pv.falta}` }); }
     opc.push({ id: 'eu', rot: 'Falar de mim…', tom: 'Você' });
     if (podeRomance(id)) opc.push({ id: 'rom', rot: 'Romance…', tom: '💞', sub: `Romance ${r.rom | 0}/15 · Afinidade ${r.afin}${S().historia.par && S().historia.par.id === id ? (S().historia.par.tipo === 'casado' ? ' · 💍 casados' : ' · 💞 namorando') : ''}` });
     if (pf && pf.afin) opc.push({ id: 'papo', rot: 'Bater um papo.', sub: r.ultimo === hoje ? `Afinidade ${r.afin} ♥ (já conversaram hoje)` : `Afinidade ${r.afin} ♥ · +1 por dia`, tom: 'Relação' });
@@ -73,6 +77,9 @@ export async function conversar(G, n, def, pf, ret, nome, extra) {
     else if (resp === 'lojaS') await G.lojaSafira(G, ret, nome);
     else if (resp === 'papo') await papo(G, n, def, pf, ret, nome);
     else if (resp === 'eu') await menuEu(G, id, c, ret, nome);
+    else if (resp === 'merc') await menuMercenarios(G, ret, nome);
+    else if (resp === 'rec') { const d = Rc.RECRUTAS[id]; const rr = St.recrutarAfinidade(id, r.afin | 0); if (rr.ok) { Au.sfx('pr'); await di(['» Venha comigo.', d.frase, `* ${d.nome} (${d.cls}, ${d.sub}) se junta ao grupo. Vai lutar ao seu lado e subir de nível com você.`]); sair = true; } else await di(['» Venha comigo.', ...(RECUSA[id] || ['Ainda não. Não te conheço o bastante para morrer do seu lado.']), `(${rr.erro})`]); }
+    else if (resp === 'rec-sai') { St.dispensar(id); await di(['» Fique por aqui um tempo.', 'Tudo bem. Quando precisar, sabe onde me achar.']); }
     else if (resp === 'rom') await menuRomance(G, id, ret, nome);
     else if (resp === 'rude') { await menuRude(G, id, ret, nome); if (ehInimigo(id)) sair = true; }
     else if (resp.startsWith('t:')) {
@@ -109,20 +116,31 @@ async function falarMissao(G, npcId, qid, c, ret, nome) {
 }
 
 // ---- Visitas do Rei ----
+// v21: o Rei visita em conversas de várias rodadas, usando o que sabe do jogador; lembra das respostas anteriores
+function diasParado(s) { const hoje = St.hoje(); const ds = Object.keys(s.dias || {}).filter((d) => d < hoje && (s.dias[d].xp || 0) > 0).sort(); if (!ds.length) return 0; const a = new Date(ds[ds.length - 1] + 'T12:00:00'), b = new Date(hoje + 'T12:00:00'); return Math.max(0, Math.round((b - a) / 864e5) - 1); }
+function ctxRei(s) { const ids = Rc.ativos(s); const comp = ids.length ? Rc.RECRUTAS[ids[0]].nome : (s.companheiros || [])[0] ? s.companheiros[0].nome : null; return { nome: s.heroi.nome, nivel: s.heroi.nivel, inercia: St.inerciaEf(s), diasParado: diasParado(s), companheiro: comp, moral: s.historia.moral }; }
 export function visitaPendente() {
-  const s = S(); if (!s) return null; const H = s.historia; const v = (H.vistos ||= {}); const n = v.visitas | 0; const hoje = St.hoje();
+  const s = S(); if (!s) return null; const H = s.historia; const v = (H.vistos ||= {}); const hoje = St.hoje();
   if (v.visitaDia !== hoje) { const esp = reiSabe(); if (esp) return esp; }
   const st = s.stats || {}; if (!(st.series || st.cardioMin || st.estudoMin || (H.limpos && H.limpos.length))) return null;
-  if (n >= VISITAS.length || v.visitaDia === hoje || H.cap > 20) return null; const V = VISITAS[n]; if (s.heroi.nivel < V.nv) return null;
-  if (n > 0 && H.inercia < 3 && (hoje.charCodeAt(hoje.length - 1) % 2)) return null; return V;
+  if (v.visitaDia === hoje || H.cap > 20) return null; const c = ctxRei(s); const feitas = (v.rei21 ||= []);
+  if (feitas.length && c.inercia < 4 && (hoje.charCodeAt(hoje.length - 1) % 2)) return null;
+  const i = VISITAS_21.findIndex((V, k) => !feitas.includes(k) && V.quando(c)); if (i < 0) return null; return { v21: i, ...VISITAS_21[i] };
 }
+const LEMBRA = { ceder: ['"Da última vez você me deu razão. Lembra como foi bom? Como o peito afrouxou?"'], firme: ['"Da última vez você me mandou embora. E, ainda assim, aqui estou. Eu sempre volto. Você não vai ter forças para sempre."'], duvida: ['"Você ficou pensando no que eu disse. Eu sei. Eu estava lá, no escuro, vendo você pensar."'] };
 export async function visitaDoRei(G) {
-  const V = visitaPendente(); if (!V) return false; const s = S(), H = s.historia, v = H.vistos; v.visitaDia = St.hoje(); if (V.especial) H.flags[V.flag] = true; else v.visitas = (v.visitas | 0) + 1; St.salvar(); G.ocupado = true;
-  Au.tocarMusica && Au.tocarMusica('chefe'); const nome = 'Nhor-Kaal · Rei da Inércia';
-  const ret = (G.retratoNhor && G.retratoNhor()) || null;
-  await G.ui.dialogo(nome, V.txt, { retrato: ret });
-  const op = await G.ui.dialogoEscolha({ nome, retrato: ret, texto: '...e então? Diga algo.', opcoes: V.op.map((o, i) => ({ id: String(i), rot: o.rot, tom: o.tom })) });
-  const o = V.op[+op]; await G.ui.dialogo(nome, [`» ${o.rot}`, ...o.resp], { retrato: ret }); efeito(G, o.ef);
+  const V = visitaPendente(); if (!V) return false; const s = S(), H = s.historia, v = H.vistos; v.visitaDia = St.hoje(); St.salvar(); G.ocupado = true;
+  Au.tocarMusica && Au.tocarMusica('chefe'); const nome = 'Nhor-Kaal · Rei da Inércia'; const ret = (G.retratoNhor && G.retratoNhor()) || null;
+  if (V.especial) { H.flags[V.flag] = true; await G.ui.dialogo(nome, V.txt, { retrato: ret }); const op = await G.ui.dialogoEscolha({ nome, retrato: ret, texto: '...e então? Diga algo.', opcoes: V.op.map((o, i) => ({ id: String(i), rot: o.rot, tom: o.tom })) }); const o = V.op[+op]; await G.ui.dialogo(nome, [`» ${o.rot}`, ...o.resp], { retrato: ret }); efeito(G, o.ef); }
+  else {
+    const c = ctxRei(s); (v.rei21 ||= []).push(V.v21); const ult = v.reiUlt;
+    for (let r = 0; r < V.rodadas.length; r++) { const R0 = V.rodadas[r]; const txt = R0.txt(c); if (r === 0 && ult && LEMBRA[ult]) txt.splice(1, 0, ...LEMBRA[ult]);
+      await G.ui.dialogo(nome, txt, { retrato: ret });
+      const op = await G.ui.dialogoEscolha({ nome, retrato: ret, texto: 'Ele espera, paciente como uma pedra.', opcoes: R0.op.map((o) => ({ id: o.id, rot: o.rot, tom: { ceder: 'Ceder', firme: 'Resistir', duvida: 'Questionar' }[o.tom] })) });
+      const o = R0.op.find((x) => x.id === op) || R0.op[0]; await G.ui.dialogo(nome, [`» ${o.rot}`, ...o.resp], { retrato: ret }); v.reiUlt = o.tom; (v.reiTom ||= { ceder: 0, firme: 0, duvida: 0 })[o.tom]++;
+      if (o.tom === 'ceder') efeito(G, { inercia: 0.5, moral: -2 }); else if (o.tom === 'firme') efeito(G, { moral: 3 });
+      if (o.tom === 'ceder' && r < V.rodadas.length - 1) break; }
+  }
   Au.tocarMusica && Au.tocarMusica(G.modo === 'vale' ? 'mundo' : 'vila'); G.ocupado = false; return true;
 }
 // ---- Sonhos: ao dormir em casa, revê uma página do Diário ----
@@ -154,4 +172,26 @@ export async function teo(G) {
   const op = await G.ui.dialogoEscolha({ nome, texto: 'Se eu levantar só até a janela... você fica comigo?', opcoes: [{ id: 's', rot: 'Fico. Um passo de cada vez.', tom: 'Cuidar' }, { id: 'b', rot: 'Vou te contar de uma corrida que fiz hoje.', tom: 'Inspirar' }, { id: 'n', rot: 'Anda logo, levanta!', tom: 'Pressionar' }] });
   if (op === 'n') { await G.ui.dialogo(nome, ['» Anda logo, levanta!', '* Teo puxa o cobertor até os olhos.', '(A pressa só aumentou o peso. Tente com mais calma.)']); efeito(G, { moral: -1 }); return; }
   await G.ui.dialogo(nome, [op === 's' ? '» Fico. Um passo de cada vez.' : '» Hoje eu corri e quase desisti no meio. Mas dei mais um passo.', ...TEO.fim]); efeito(G, { flag: 'teo_levantou', moral: 4 });
+}
+
+// ---- v21: recrutamento ----
+const RECUSA = {
+  lucia: ['Eu juro proteger quem fica. Você ainda é alguém que passa.', 'Mostre que volta. Muitas vezes.'],
+  ferrao: ['Lutar do seu lado? Você ainda treme quando a grade bate.', 'Volte mais vezes. Converse comigo como gente.'],
+  aurora: ['Minhas preces ainda não sabem seu nome inteiro.'],
+  eruvim: ['Os livros dizem que gente como você morre cedo. Quero ter certeza de que estão errados antes de ir.'],
+  ilara: ['Se eu parar de correr para te esperar, ele me alcança. Ainda não.'],
+  hornfel: ['Um juramento é coisa séria. Prove que o seu também é.'],
+};
+async function menuMercenarios(G, ret, nome) {
+  const s = S(); const L = s.heroi.nivel; const ids = Object.keys(Rc.RECRUTAS).filter((k) => Rc.RECRUTAS[k].tipo === 'contrato');
+  await G.ui.dialogo(nome, ['» Tem gente procurando trabalho?', 'Sempre tem. Gente desesperada é o que mais sobra no Vale. Pagamento adiantado, por semana — e não me peça para cobrar quando alguém não voltar.'], { retrato: ret });
+  for (;;) {
+    const ops = ids.map((k) => { const d = Rc.RECRUTAS[k]; const st = Rc.estado(s)[k]; const at = st && st.ativo; return { id: k, rot: `${d.nome} — ${d.papel}`, tom: at ? 'No grupo' : 'Contratar', sub: `${d.cls} · ${d.sub} · nível ${L} · ${Rc.precoContrato(k, L)} ouro / ${Rc.DIAS_CONTRATO} dias${at ? ` · até ${st.ate.slice(8)}/${st.ate.slice(5, 7)}` : ''}` }; });
+    const op = await G.ui.dialogoEscolha({ nome, retrato: ret, texto: `Você tem ${s.heroi.ouro} de ouro. Quem te interessa?`, opcoes: [...ops, { id: 'v', rot: 'Ninguém, por enquanto.' }] }); if (op === 'v') return;
+    const d = Rc.RECRUTAS[op], f = Rc.fichaRecruta(op, L), preco = Rc.precoContrato(op, L); const st = Rc.estado(s)[op]; const at = st && st.ativo;
+    const c2 = await G.ui.dialogoEscolha({ nome: d.nome, retrato: ret, texto: `${d.bio} "${d.frase}" — PV ${f.hp}, CA ${f.ca}, ${f.atq.length} ataque(s)${f.esp.sopro ? `, ${f.esp.sopro.n}` : ''}.`, opcoes: [{ id: 's', rot: at ? `Renovar por mais ${Rc.DIAS_CONTRATO} dias (${preco} ouro)` : `Contratar por ${Rc.DIAS_CONTRATO} dias (${preco} ouro)`, tom: 'Ouro' }, ...(at ? [{ id: 'd', rot: 'Dispensar.', tom: 'Grupo' }] : []), { id: 'v', rot: 'Voltar.' }] });
+    if (c2 === 's') { const rr = St.contratar(op); if (rr.ok) { Au.sfx('coin'); await G.ui.dialogo(d.nome, [d.frase, `* ${d.nome} vai com você. Contrato até ${Rc.estado(s)[op].ate.slice(8)}/${Rc.estado(s)[op].ate.slice(5, 7)}.`], { retrato: ret }); } else await G.ui.dialogo(nome, [rr.erro], { retrato: ret }); G.ui.hud(); }
+    else if (c2 === 'd') { St.dispensar(op); await G.ui.dialogo(d.nome, ['Sem rancor. O ouro que já paguei você não vê de volta.'], { retrato: ret }); }
+  }
 }

@@ -4,11 +4,13 @@ import * as St from './store.js';
 import { MAGIAS, ITENS, rolar } from './srd.js';
 import { registrar, esc, toast, rerender, fecharPainel } from './uibase.js';
 import { S } from './uiutil.js';
+import * as C5 from './classes.js';
+import { abrirPainel } from './uibase.js';
 import { G } from './game.js';
 
 const CURTAS = ['tmp1', 'contra', 'uso1', 'acoes', 'smite', 'quebra']; // efeitos que só fazem sentido no meio da luta
 export function nivelMax(s = S()) { return (s.recursosMax && s.recursosMax.slots ? s.recursosMax.slots.length : 0); }
-export function listaDaClasse(s = S()) { const cls = s.heroi.cls, mx = nivelMax(s); return Object.entries(MAGIAS).filter(([, m]) => m.cls.includes(cls) && m.nv <= mx).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.nv - b.nv || a.nome.localeCompare(b.nome, 'pt')); }
+export function listaDaClasse(s = S()) { const pr = C5.magiasProntas(s.heroi); return Object.entries(MAGIAS).filter(([id, m]) => pr.has(id)).map(([id, m]) => ({ id, ...m })).sort((a, b) => a.nv - b.nv || a.nome.localeCompare(b.nome, 'pt')); }
 // como a magia pode ser usada fora de combate: { modo, motivo? } ou null
 export function usoFora(sp) {
   if (sp.ex === 'flavor') return { modo: 'flavor', ok: sp.nv === 0, motivo: sp.nv ? 'sem efeito mecânico' : '' };
@@ -74,7 +76,7 @@ function cartao(sp, s) {
 registrar('grimorio', {
   titulo: 'Grimório',
   render() {
-    const s = S(); const lista = listaDaClasse(s); if (!lista.length) return '<p class="suave">Seu herói ainda não conjura magias. Conjuradores recebem espaços de magia ao subir de nível.</p>';
+    const s = S(); const lista = listaDaClasse(s); if (!lista.length) return C5.conjurador(s.heroi.cls) ? '<p class="suave">Nenhuma magia preparada.</p><button class="btn pri" data-act="prepMag">📚 Preparar magias</button>' : '<p class="suave">Sua classe não conjura magias.</p>';
     const nvs = [...new Set(lista.map((m) => m.nv))]; if (fNv === 'auto') fNv = nvs.includes(1) ? 1 : nvs[0];
     const sl = s.recursos.slots.map((v, i) => ((s.recursosMax.slots[i] || 0) > 0 ? `<span class="chip">${i + 1}º: ${v}/${s.recursosMax.slots[i]}</span>` : '')).join('');
     const pr = s.prontos || {}; const prontos = [...(pr.buffs || []).map((b) => MAGIAS[b.id] && MAGIAS[b.id].nome), pr.ward ? 'Salvaguarda' : '', pr.alarme ? 'Alarme' : '', pr.social ? `Social +${pr.social}` : ''].filter(Boolean);
@@ -83,9 +85,10 @@ registrar('grimorio', {
     let vis = lista.filter((m) => (fNv === 'todas' || m.nv === fNv)); vis = vis.filter((m) => { const u = usoFora(m); return fTipo === 'todas' || (fTipo === 'fora' ? !!u : !u); });
     return `${ultima ? `<div class="card"><p class="peq">${esc(ultima)}</p></div>` : ''}<div class="card"><div class="linha" style="gap:6px;flex-wrap:wrap">${sl || '<span class="peq suave">Sem espaços de magia ainda.</span>'}</div><p class="peq suave">Os espaços voltam no amanhecer, conforme sua alimentação. Magias não dão XP: o XP vem só de treino, estudo, aeróbico e alimentação.</p>${prontos.length ? `<p class="peq">Prontas para a próxima luta: <b>${esc(prontos.join(', '))}</b></p>` : ''}</div>
       <div class="linha" style="gap:5px;flex-wrap:wrap">${chipsT}</div><div class="linha" style="gap:5px;flex-wrap:wrap;margin:6px 0">${chipsN}</div>
-      <p class="peq suave">${vis.length} magia(s) — ${lista.length} no livro da classe (SRD 5.1).</p>${vis.map((m) => cartao(m, s)).join('') || '<p class="suave">Nenhuma magia neste filtro.</p>'}`;
+      <p class="peq suave">${vis.length} magia(s) — ${lista.length} preparadas ou sempre prontas. <button class="btn peq" data-act="prepMag">📚 Preparar magias</button></p>${vis.map((m) => cartao(m, s)).join('') || '<p class="suave">Nenhuma magia neste filtro.</p>'}`;
   },
   acoes: {
+    prepMag: () => abrirPainel('magias'),
     fnv: (el) => { fNv = el.dataset.v === 'todas' ? 'todas' : parseInt(el.dataset.v); rerender(); },
     ftipo: (el) => { fTipo = el.dataset.v; rerender(); },
     conj: async (el) => { const r = conjurarFora(el.dataset.id, parseInt(el.dataset.nv)); if (r.erro) { toast(r.erro); return; } ultima = r.msg; toast(r.msg); if (r.depois) { r.depois(); return; } rerender(); },

@@ -1,3 +1,4 @@
+import { prontos, retratoDe, carregar } from './retratos.js';
 // Gerador de personagens em camadas (32 bits): corpo, raça, rosto, cabelo, barba, roupas, armaduras por classe, capa e acessórios.
 import { Pix, rampa, mistura, escurece, clareia, ajusta, clamp, cv } from './gfx.js';
 import { RACAS, KITS, CORES_CLASSE, ANCESTRAIS } from './cosmeticos.js';
@@ -287,7 +288,7 @@ function acessorio(p, g, ap, view) {
 // ---------- roupas e armaduras ----------
 function categoriaArmadura(vis) { return vis.cat || null; }
 function kitDe(ap, vis) {
-  const cls = vis.cls || 'guerreiro'; const cat = vis.cat || (cls === 'mago' ? 'veste' : (cls === 'clerigo' ? 'veste' : null)); if (!cat) return null;
+  const cls = vis.cls || 'guerreiro'; const cat = vis.cat || (['mago', 'clerigo', 'feiticeiro', 'bruxo', 'monge'].includes(cls) ? 'veste' : null); if (!cat) return null;
   const k = KITS[cls]; const lista = k && (k[cat] || k.veste || k.leve || k.media || k.pesada); if (!lista) return null; return lista[(ap.estilo | 0) % lista.length];
 }
 function desenharRoupa(p, g, ap, view, frame, vis, pose) {
@@ -427,13 +428,19 @@ export function maoDe(ap, vis, dir) {
 }
 export function alturaTopo(ap, vis = {}) { return geo(ap, vis).headTop; }
 // Retrato (busto) ampliado
-export function retrato(ap, vis = {}, esc = 3) {
+// retrato ilustrado em camadas (retratos.js); enquanto as peças carregam, usa o antigo em pixel
+// v21: nos diálogos (esc ≥ 4) o retrato vem sem fundo — só a figura sobre a cena
+export function retrato(ap, vis = {}, esc = 3, op = {}) {
+  if (prontos()) { const W = 32 * esc, H = 28 * esc; const r = retratoDe(ap, vis, W, Math.round(W * 1.15), { fundo: op.fundo ?? esc < 4 }); if (r) { const c = cv(W, H); c.getContext('2d').drawImage(r, 0, 0); return c; } } else carregar();
+  return retratoPixel(ap, vis, esc);
+}
+export function retratoPixel(ap, vis = {}, esc = 3) {
   const g = geo(ap, vis); const src = spritePessoa(ap, vis, 'baixo', 'idle'); const t = Math.max(0, g.headTop - 7); const hh = 28; const c = cv(32 * esc, hh * esc); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(src, 0, t, 32, hh, 0, 0, 32 * esc, hh * esc); return c;
 }
 // Aparência/visual derivados do estado do jogo
 export function visualDe(s, itens, capas) {
   const cls = s.heroi.cls; const arm = itens[s.equip.armadura]; const esc = itens[s.equip.escudo];
-  const cat = arm ? arm.cat : (cls === 'mago' || cls === 'clerigo' ? 'veste' : null);
+  const cat = arm ? arm.cat : (['mago', 'clerigo', 'feiticeiro', 'bruxo', 'monge'].includes(cls) ? 'veste' : null);
   const capa = capas[s.heroi.capa] || capas.padrao; const L = s.heroi.nivel;
   let orn = 0; if (arm) orn = clamp(Math.round((arm.base - 11) / 2) + (arm.mag || 0), 0, 5); else orn = clamp(Math.floor((L - 1) / 4), 0, 5);
   return { cls, cat, mag: arm ? arm.mag || 0 : 0, ornam: orn, nivel: L, escudo: !!esc, capaC: capa.c, capaC2: capa.C, elmo: !!s.heroi.ap && !!s.heroi.ap.elmo, relic: arm && arm.resFogo ? 'dragao' : arm && arm.id === 'couro_lobo' ? 'lobo' : null };

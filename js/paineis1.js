@@ -20,7 +20,7 @@ function cartaoGrupo(g) {
   const inf = e1 ? R.infoTier(vid, e1, s.heroi.sexo, s.heroi.peso) : null; const melhor = R.melhorDoGrupo(s, g.id);
   const abas = g.variantes.length > 1 ? `<div class="abas">${g.variantes.map((v) => `<button class="${v === vid ? 'sel' : ''}" data-act="variante" data-g="${g.id}" data-v="${v}">${esc(LIFTS[v].nome)}</button>`).join('')}</div>` : '';
   let corpo;
-  if (!inf) corpo = `<p class="suave">Sem registro. A primeira série define sua <b>linha de base</b> (+60 XP). Use uma carga com que faça de 3 a 8 repetições.</p>`;
+  if (!inf) corpo = `<p class="suave">Sem registro. A primeira série define sua <b>linha de base</b>. Use uma carga com que faça de 3 a 8 repetições.</p>`;
   else {
     const lo = inf.tier === 0 ? 0 : inf.thr[inf.tier - 1], hi = inf.prox;
     corpo = `<p class="peq">Melhor: <b>${fmt(t.best.w, 1)} kg × ${t.best.r}</b> · e1RM <b class="gold">${fmt(e1, 1)} kg</b> ${t.best.data ? `<span class="suave">(${t.best.data.slice(8)}/${t.best.data.slice(5, 7)})</span>` : ''}</p>${escada(inf.tier)}
@@ -30,14 +30,23 @@ function cartaoGrupo(g) {
   return `<div class="card"><h4><span>${L.emoji} ${esc(g.nome)}</span>${melhor ? tierTag(melhor.inf.tier) : '<span class="tag" style="background:#555">sem rank</span>'}</h4>${abas}<p class="peq suave">${esc(L.dica)}</p>${corpo}
     <div class="linha"><div><label class="campo" for="ar-c-${vid}">${vid === 'barra_fixa' ? 'Carga extra (kg)' : 'Carga (kg)'}</label><input id="ar-c-${vid}" type="number" inputmode="decimal" step="0.5" min="0" placeholder="${vid === 'barra_fixa' ? '0' : 'kg'}"></div>
     <div><label class="campo" for="ar-r-${vid}">Repetições</label><input id="ar-r-${vid}" type="number" inputmode="numeric" min="1" max="40" placeholder="reps"></div></div>
+    <div class="prev-serie" id="ar-p-${vid}">${previaHtml(vid)}</div>
     <button class="btn pri bloco" data-act="serie" data-lift="${vid}">Registrar série ${D.liftSets[vid] ? `(${D.liftSets[vid]} hoje)` : ''}</button></div>`;
 }
+// v21: referência de carga por classe de dificuldade e XP antes de salvar
+function previaHtml(vid) {
+  const p = St.previaSerie(vid, valNum('ar-c-' + vid), valNum('ar-r-' + vid)); if (!p) return '';
+  const ref = p.ref ? `<div class="ref-cd">${p.ref.map((d) => `<span class="cd cd-${d.id}"><b>CD ${d.cd}</b> ${d.nome}<i>${fmt(d.kg, 1)} kg</i></span>`).join('')}</div><p class="peq suave">Cargas para ${p.reps} repetições, pelo seu melhor e1RM. ${p.nSet > 6 ? 'Já passou de 6 séries neste exercício hoje: só PR rende XP.' : `Série ${p.nSet} de 6 pontuáveis hoje.`}</p>` : '<p class="peq suave">Primeira série deste exercício: ela define sua linha de base (CD 13).</p>';
+  const xp = p.dif ? `<p class="prev-xp">Esta série: <b class="cd-${p.dif.id}">${p.dif.cd ? 'CD ' + p.dif.cd + ' · ' : ''}${p.dif.nome}</b>${p.pr ? ' · <b class="gold">PR</b>' : ''} → <b class="gold">+${p.xp} XP</b></p>` : '<p class="prev-xp suave">Digite carga e repetições para ver a dificuldade e o XP.</p>';
+  return xp + ref;
+}
+if (!window.__prevSerie) { window.__prevSerie = true; document.addEventListener('input', (e) => { const m = /^ar-[cr]-(.+)$/.exec(e.target.id || ''); if (!m) return; const box = document.getElementById('ar-p-' + m[1]); if (box) box.innerHTML = previaHtml(m[1]); }); }
 function descreverSerie(res, nome) {
   const l = [];
-  if (res.baseline) l.push(`<b>Linha de base definida</b> para ${esc(nome)}: e1RM ${fmt(res.e1, 1)} kg (+${res.base} XP).`);
-  if (res.aquec) l.push('Série de aquecimento (abaixo de 50% do seu melhor): sem XP base.'); else if (res.limite) l.push('Limite de 6 séries pontuáveis por exercício hoje: sem XP base.');
-  else if (res.base && !res.baseline) l.push(`+${res.base} XP base (quanto mais perto do seu melhor, mais XP).`);
-  if (res.pr) l.push(`<b class="gold">NOVO PR!</b> e1RM ${fmt(res.pr.de, 1)} → ${fmt(res.pr.para, 1)} kg (+${fmt(res.pr.delta, 1)}) · +${res.prXp} XP.`);
+  if (res.baseline) l.push(`<b>Linha de base definida</b> para ${esc(nome)}: e1RM ${fmt(res.e1, 1)} kg (+${res.xp} XP).`);
+  if (res.aquec) l.push('Série de aquecimento (abaixo de 55% do seu melhor): sem XP.'); else if (res.limite) l.push('Limite de 6 séries pontuáveis por exercício hoje: sem XP base.');
+  else if (res.base && !res.baseline) l.push(`${res.dif ? `<b>CD ${res.dif.cd} · ${res.dif.nome}</b>: ` : ''}+${res.xp} XP.`);
+  if (res.pr) l.push(`<b class="gold">NOVO PR!</b> e1RM ${fmt(res.pr.de, 1)} → ${fmt(res.pr.para, 1)} kg (+${fmt(res.pr.delta, 1)}) · bônus de PR incluído.`);
   if (res.tierUp) l.push(`<b class="gold">RANK UP:</b> ${esc(TIERS[res.tierUp.de])} → ${esc(TIERS[res.tierUp.para])}!`);
   if (res.tocha) l.push('🕯️ +1 Tocha por volume de treino!');
   return `<div class="dica">${l.join('<br>')}</div>`;

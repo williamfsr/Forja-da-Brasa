@@ -91,107 +91,10 @@ export function lerBaralho(S, rng) {
 // ---------- quests ----------
 // obj.k: series | aero | estudo | banquetes | perfeitos | prs | pomos | abates | masmorras | lift(+id) | capitulo | capRel(sol|simbolo|diario|aliado) | nivel | flag | quest | dias
 // Os objetivos "relativos" contam a partir do início do passo; "capitulo", "nivel", "flag", "quest" são absolutos.
+import { QUESTS_21 } from './missoes21.js';
 const Q = (o) => o;
-export const QUESTS = [
-  // ===== PRINCIPAIS =====
-  Q({ id: 'p1', tipo: 'principal', ato: 1, nv: 1, titulo: 'O Que Resta de Nós', npc: 'brasa', req: {}, resumo: 'A forja de Forjaluz está fria. Algo roeu o porão: a antiga Casa do Repouso.',
-    passos: [
-      { txt: 'Registre sua primeira série na Arena de Ferro', obj: { k: 'series', n: 1 }, fala: 'Mestre Ferrão: "Uma série. A Brasa estalou. É assim que tudo começa."' },
-      { txt: 'Desça ao Porão da Forja (Cap. 1)', obj: { k: 'capitulo', n: 1 }, fala: 'Entre os ossos da Casa do Repouso, você acha um caderno meio queimado com a letra N.' }],
-    rec: { ouroK: 3, lore: ['pg1'], flag: 'casa_repouso' } }),
-  Q({ id: 'p2', tipo: 'principal', ato: 1, nv: 2, titulo: 'A Neblina que Prende', npc: 'lucia', req: { quest: 'p1' }, resumo: 'Ninguém sai do Vale. Quem tenta, volta sentado. Capitã Lúcia quer entender por quê.',
-    passos: [
-      { txt: 'Faça 20 min de aeróbico e olhe a Névoa de perto', obj: { k: 'aero', n: 20 }, fala: 'Capitã Lúcia: "Você correu até a beira e voltou inteiro. Ninguém faz isso. Fique perto."' },
-      { txt: 'Liberte as Cavernas dos Goblins (Cap. 2)', obj: { k: 'capitulo', n: 2 }, fala: 'Você acha um mapa antigo com uma frase riscada: "Quem sair do Vale precisa antes vencer o Rei."' }],
-    rec: { ouroK: 3, lore: ['pg2'], moral: 3 } }),
-  Q({ id: 'p3', tipo: 'principal', ato: 1, nv: 3, titulo: 'Corra com Ilara', npc: 'ilara', req: { quest: 'p2', nivel: 3 }, resumo: 'Ilara Venn corre sozinha antes do amanhecer, e a Inércia a persegue. Capitã Lúcia pede que você a acompanhe até o Mosteiro do Alvorecer.',
-    passos: [
-      { txt: 'Corra 30 min com Ilara (1ª etapa)', obj: { k: 'aero', n: 30 }, fala: 'Ilara: "Pensei que você ia desistir na primeira curva. Mais uma etapa."' },
-      { txt: 'Corra mais 30 min (2ª etapa)', obj: { k: 'aero', n: 30 }, fala: 'Ilara: "Meu pai dizia que eu corria para algo. Hoje acho que corro de alguém."' },
-      { txt: 'Chegue ao fim da trilha: vença a matilha do Cap. 3', obj: { k: 'capitulo', n: 3 }, fala: 'Ilara olha o céu: "Eu já morri aqui, não é? Eu sinto o cheiro da pedra do penhasco."' }],
-    rec: { ouroK: 5, lore: ['pg3'], flag: 'ilara_amiga', moral: 4 } }),
-  Q({ id: 'p4', tipo: 'principal', ato: 2, nv: 5, titulo: 'O Baralho do Hábito', npc: 'ordalia', req: { quest: 'p3', nivel: 5 }, resumo: 'Os Andarilhos acampam na estrada. Dona Ordália lê um baralho que mostra onde as relíquias do Vale dormem — se você provar que já aprendeu a voltar todos os dias.',
-    passos: [
-      { txt: 'Complete 3 dias perfeitos (todas as missões do dia)', obj: { k: 'perfeitos', n: 3 }, fala: 'Dona Ordália: "Só leio as cartas para quem volta. Sente-se."' },
-      { txt: 'Estude 60 min para decifrar os símbolos do baralho', obj: { k: 'estudo', n: 60 }, fala: 'As cartas se alinham sozinhas. Você sente que o baralho já sabia.' }],
-    rec: { ouroK: 6, lore: ['pg4'], leitura: true } }),
-  Q({ id: 'p5', tipo: 'principal', ato: 2, nv: 6, titulo: 'A Lâmina do Meio-Dia', npc: 'ordalia', req: { leitura: true }, resumo: 'A leitura revelou onde a Lâmina Solar espera. Mas ela só se deixa empunhar por quem aguenta o peso do Sol.',
-    passos: [
-      { txt: 'Faça 30 séries pontuáveis para firmar o braço', obj: { k: 'series', n: 30 }, fala: 'Mestre Ferrão: "Trinta séries. Agora você segura a espada sem tremer."' },
-      { txt: 'Recupere a Lâmina Solar no sítio revelado pela carta', obj: { k: 'capRel', rel: 'sol' }, fala: 'A espada acende ao tocar a luz do seu esforço.' }],
-    rec: { ouroK: 8, reliquia: 'sol' } }),
-  Q({ id: 'p6', tipo: 'principal', ato: 3, nv: 9, titulo: 'O Símbolo do Alvorecer', npc: 'aurora', req: { leitura: true, nivel: 9 }, resumo: 'Um disco de cobre que esquenta toda manhã em que o portador se levanta. Irmã Aurora diz que ele funciona melhor com quem dorme bem.',
-    passos: [
-      { txt: 'Complete 150 min de aeróbico ao amanhecer da vida real', obj: { k: 'aero', n: 150 }, fala: 'Irmã Aurora: "Você já sabe correr sem fugir. O Símbolo vai gostar disso."' },
-      { txt: 'Recupere o Símbolo do Alvorecer no sítio revelado', obj: { k: 'capRel', rel: 'simbolo' }, fala: 'O disco esquenta na sua mão como pão tirado do forno.' }],
-    rec: { ouroK: 10, reliquia: 'simbolo' } }),
-  Q({ id: 'p7', tipo: 'principal', ato: 3, nv: 11, titulo: 'O Diário de Nhor', npc: 'eruvim', req: { leitura: true, nivel: 11 }, resumo: 'O Rei guarda um caderno com os seus medos. Eruvim jura que ler aquilo é a melhor arma contra ele.',
-    passos: [
-      { txt: 'Estude 240 min para estar à altura do que vai ler', obj: { k: 'estudo', n: 240 }, fala: 'Eruvim: "Você tem a cabeça para isso. Agora vá."' },
-      { txt: 'Recupere o Diário de Nhor no sítio revelado', obj: { k: 'capRel', rel: 'diario' }, fala: 'A primeira página já diz seu nome. A segunda também.' }],
-    rec: { ouroK: 12, reliquia: 'diario', lore: ['pg14'] } }),
-  Q({ id: 'p8', tipo: 'principal', ato: 4, nv: 13, titulo: 'Quem Vai Ao Seu Lado', npc: 'ordalia', req: { leitura: true, nivel: 13 }, resumo: 'O baralho prometeu um aliado. Ele não aparece sozinho: precisa ver que você é alguém que merece ser seguido.',
-    passos: [
-      { txt: 'Bata 2 PRs (mostre que ainda evolui)', obj: { k: 'prs', n: 2 }, fala: 'Dona Ordália: "Os fracos não trazem PR para casa. Você trouxe."' },
-      { txt: 'Encontre o aliado no sítio da carta', obj: { k: 'capRel', rel: 'aliado' }, fala: 'O aliado estende a mão: "Chega de andar sozinho."' }],
-    rec: { ouroK: 14, aliado: true } }),
-  Q({ id: 'p9', tipo: 'principal', ato: 4, nv: 16, titulo: 'A Corte dos Sussurros', npc: 'ilara', req: { nivel: 16, quest: 'p3' }, resumo: 'Ilara foi levada. O Rei quer que ela escolha de novo. Só você pode chegar antes.',
-    passos: [
-      { txt: 'Complete 5 dias perfeitos para limpar a névoa do caminho', obj: { k: 'perfeitos', n: 5 }, fala: 'A Névoa se abre um palmo. Dá para ver a luz do trono.' },
-      { txt: 'Atravesse a Corte dos Sussurros (Cap. 16)', obj: { k: 'capitulo', n: 16 }, fala: 'Ilara: "Eu escolhi. Vou lutar ao seu lado, não ao dele."' }],
-    rec: { ouroK: 16, lore: ['pg16'], flag: 'ilara_escolheu' } }),
-  Q({ id: 'p10', tipo: 'principal', ato: 5, nv: 20, titulo: 'O Trono Imóvel', npc: 'nhor', req: { nivel: 19 }, resumo: 'No fim do Vale, o Rei espera sentado, sem pressa. Ele sabe que você vai chegar. Só não sabe se você vai conseguir se levantar do chão uma última vez.',
-    passos: [{ txt: 'Derrote Nhor-Kaal, o Rei da Inércia (Cap. 20)', obj: { k: 'capitulo', n: 20 }, fala: 'O trono racha. Do pó sobe uma voz: "Obrigado."' }],
-    rec: { ouroK: 30, lore: ['pg20'], flag: 'rei_vencido' } }),
-
-  // ===== SECUNDÁRIAS =====
-  Q({ id: 's1', tipo: 'secundaria', ato: 2, nv: 5, titulo: 'O Moinho dos Doces Sonhos', npc: 'vovo', req: { nivel: 5 }, resumo: 'Três vovós vendem bolinhos de descanso a quem passa pela estrada. Quem come dois nunca mais treina. Capitã Lúcia pede que alguém prove que se pode comer bem e sair do sofá.',
-    passos: [
-      { txt: 'Termine 3 dias na meta de kcal (±10%)', obj: { k: 'banquetes', n: 3 }, fala: 'Mãe Açúcar: "Você come direito. Que decepção. Quem vai querer meus bolinhos?"' },
-      { txt: 'Enfrente os chefes das catacumbas (1 masmorra)', obj: { k: 'masmorras', n: 1 }, fala: 'Os fornos do moinho esfriam. Sobre uma bancada, um livro de receitas de verdade.' }],
-    rec: { ouroK: 6, item: 'i_restorative_ointment', moral: 4, lore: ['pg5'] } }),
-  Q({ id: 's2', tipo: 'secundaria', ato: 3, nv: 8, titulo: 'A Ordem da Chama Prateada', npc: 'hornfel', req: { nivel: 8 }, resumo: 'Os cavaleiros prateados patrulham a Fortaleza sem poder descansar. O General Hornfel pede que alguém lembre que honra é rotina.',
-    passos: [
-      { txt: 'Faça 50 séries para honrar o juramento da Ordem', obj: { k: 'series', n: 50 }, fala: 'General Hornfel: "Cinquenta. Eles também faziam. Obrigado por lembrar."' },
-      { txt: 'Passe pelo Cap. 8 (Estalagem Meia-Noite)', obj: { k: 'capitulo', n: 8 }, fala: 'Os cavaleiros deitam, finalmente, onde ficam os brasões.' }],
-    rec: { ouroK: 8, item: 'i_arrow_catching_shield', lore: ['pg12'] } }),
-  Q({ id: 's3', tipo: 'secundaria', ato: 3, nv: 9, titulo: 'A Doutora de Alvorada', npc: 'marcovia', req: { nivel: 9 }, resumo: 'A Dra. Marcovia acredita que "cura" é eliminar o cansaço. Aplica doses em Alvorada que fazem todos parecerem saudáveis — e pararem de se mexer. Peça a ela um segundo exame.',
-    passos: [
-      { txt: 'Estude 120 min de medicina com a doutora (de verdade)', obj: { k: 'estudo', n: 120 }, fala: 'Dra. Marcovia: "Não existe saúde sem fadiga. Eu esqueci isso. Sou médica há muito tempo."' },
-      { txt: 'Liberte a Abadia (1 masmorra)', obj: { k: 'masmorras', n: 1 }, fala: 'As portas da ala de internação se abrem. Todos saem andando devagar, mas andando.' }],
-    rec: { ouroK: 8, item: 'pocao3', moral: 6 } }),
-  Q({ id: 's4', tipo: 'secundaria', ato: 2, nv: 6, titulo: 'A Garganta do Vento', npc: 'ferrao', req: { nivel: 6 }, resumo: 'A ponte caiu. A única forma de sair da Garganta é subindo, puxando o próprio peso.',
-    passos: [{ txt: 'Faça 20 séries de barra/puxada', obj: { k: 'lift', id: 'barra', n: 20 }, fala: 'Você chega ao alto do penhasco. A Névoa lá embaixo parece um mar tranquilo.' }],
-    rec: { ouroK: 6, item: 'i_boots_of_striding_and_springing' } }),
-  Q({ id: 's5', tipo: 'secundaria', ato: 3, nv: 10, titulo: 'O Vinhedo do Brinde Eterno', npc: 'gaudencio', req: { nivel: 10 }, resumo: 'O vinho do vinhedo é tão bom que ninguém para de brindar. Aprenda a beber água, dormir e levantar cedo.',
-    passos: [{ txt: 'Complete 3 dias perfeitos (nada de brindar além da meta)', obj: { k: 'perfeitos', n: 3 }, fala: 'Ao amanhecer, os vinhateiros acordam de ressaca e agradecem.' }],
-    rec: { ouroK: 10, item: 'i_cloak_of_protection' } }),
-  Q({ id: 's6', tipo: 'secundaria', ato: 2, nv: 6, titulo: 'Os Afogados de Berez', npc: 'eruvim', req: { nivel: 6 }, resumo: 'Em Berez, os mortos esperam em pé, com água até a cintura, por alguém que lhes diga os nomes. Eruvim tem uma lista.',
-    passos: [
-      { txt: 'Estude 60 min para decorar os nomes da lista', obj: { k: 'estudo', n: 60 }, fala: 'Eruvim: "Cada nome é uma vela. Vá."' },
-      { txt: 'Percorra o Pântano Silente (Cap. 6)', obj: { k: 'capitulo', n: 6 }, fala: 'Você diz os nomes. A água desce um palmo a cada um.' }],
-    rec: { ouroK: 7, item: 'i_ioun_stone_of_protection', lore: ['pg7'] } }),
-  Q({ id: 's7', tipo: 'secundaria', ato: 4, nv: 13, titulo: 'O Caçador de Elixires', npc: 'rictus', req: { nivel: 13 }, resumo: 'Um mascate com lábia vende elixires para tudo. Na verdade, é um caçador de mortos que perdeu a esposa. Ele quer ver se você tem constância.',
-    passos: [{ txt: 'Bata 1 PR para provar que ainda evolui', obj: { k: 'prs', n: 1 }, fala: 'Mestre Rictus tira o chapéu: "Constância e ousadia. Raro."' }],
-    rec: { ouroK: 12, item: 'i_flask_of_holy_water', lore: ['pg15'] } }),
-  Q({ id: 's8', tipo: 'secundaria', ato: 3, nv: 10, titulo: 'O Templo Âmbar', npc: 'ordalia', req: { nivel: 10 }, resumo: 'No Templo Âmbar, cada altar oferece uma Dádiva: poder sem treino. Dona Ordália avisa: recusar todas é a prova do campeão.',
-    passos: [{ txt: 'Resista aos atalhos: estude 200 min de verdade', obj: { k: 'estudo', n: 200 }, fala: 'Você deixa as Dádivas em pé no altar. O âmbar racha de leve.' }],
-    rec: { ouroK: 10, item: 'i_ioun_stone_of_regeneration', lore: ['pg13'], insp: 1 } }),
-  Q({ id: 's9', tipo: 'secundaria', ato: 2, nv: 7, titulo: 'Pés de Chumbo', npc: 'lucia', req: { nivel: 7 }, resumo: 'Os recrutas da guarda arrastam os pés. Capitã Lúcia quer que alguém dê o exemplo na estrada.',
-    passos: [{ txt: 'Complete 120 min de aeróbico (qualquer modalidade)', obj: { k: 'aero', n: 120 }, fala: 'Os recrutas passam a imitar o seu ritmo. A guarda marcha em fila.' }],
-    rec: { ouroK: 6, moral: 6, item: 'i_brooch_of_shielding' } }),
-  Q({ id: 's10', tipo: 'secundaria', ato: 2, nv: 4, titulo: 'A Colina do Círculo Cinzento', npc: 'brasa', req: { nivel: 4 }, resumo: 'Druidas que acreditam que o mundo deveria parar de crescer queimaram a horta da forja. Mestra Brasa quer um acerto de contas.',
-    passos: [
-      { txt: 'Derrote 15 criaturas nas masmorras', obj: { k: 'abates', n: 15 }, fala: 'Os druidas recuam. Brotos verdes nascem entre as cinzas.' },
-      { txt: 'Faça 20 séries pontuáveis (reerguer a horta)', obj: { k: 'series', n: 20 }, fala: 'Mestra Brasa chora de rir: "Quem diria. Fogo e horta."' }],
-    rec: { ouroK: 4, item: 'i_belt_of_hill_giant_strength', moral: 4 } }),
-  Q({ id: 's11', tipo: 'secundaria', ato: 4, nv: 14, titulo: 'Cartas para Aélis', npc: 'ilara', req: { nivel: 14, quest: 'p3' }, resumo: 'Ilara guarda cartas que escreve para uma mulher que nunca conheceu. Ela quer que você as leia.',
-    passos: [{ txt: 'Junte 8 páginas do Diário de Nhor (por capítulos e missões)', obj: { k: 'paginas', n: 8 }, fala: 'Ilara: "Agora sei de quem eram as pernas que eu herdei."' }],
-    rec: { ouroK: 8, lore: ['pg10'], item: 'i_cloak_of_displacement' } }),
-  Q({ id: 's12', tipo: 'secundaria', ato: 5, nv: 17, titulo: 'O Menino Que Não Levantava', npc: 'aurora', req: { nivel: 17 }, resumo: 'Um menino de Forjaluz se recusa a sair da cama há semanas. Irmã Aurora não sabe se é Inércia ou tristeza — e pede cuidado com os dois.',
-    passos: [{ txt: 'Fique ativo em 7 dias (qualquer atividade) e cuide dos seus', obj: { k: 'dias', n: 7 }, fala: 'O menino abre a porta. "Posso correr com você?"' }],
-    rec: { ouroK: 14, moral: 10, lore: ['pg17'] } }),
-];
+// v21: campanha reescrita (ver missoes21.js)
+export const QUESTS = QUESTS_21.map(Q);
 export const QUEST_POR_ID = Object.fromEntries(QUESTS.map((q) => [q.id, q]));
 
 // ---------- estado e motor ----------
@@ -217,9 +120,11 @@ export function medir(S, q, ip) {
 }
 export function requisitos(S, q) {
   const r = q.req || {}; const C = S.campanha;
-  if (r.nivel && S.heroi.nivel < r.nivel) return false; if (r.quest && !(C.q[r.quest] && C.q[r.quest].est === 'feita')) return false; if (r.leitura && !C.leitura) return false; if (r.flag && !S.historia.flags[r.flag]) return false;
+  if (r.nivel && S.heroi.nivel + 6 < r.nivel) return false; /* v21: nível é só recomendação */ if (r.quest && !(C.q[r.quest] && C.q[r.quest].est === 'feita')) return false; if (r.leitura && !C.leitura) return false; if (r.flag && !S.historia.flags[r.flag]) return false;
   return true;
 }
+// v21: dificuldade recomendada em relação ao nível do herói
+export function dificuldade(S, q) { const d = (q.nv || 1) - S.heroi.nivel; if (d <= -3) return { id: 'trivial', nome: 'Trivial' }; if (d <= 0) return { id: 'adequada', nome: 'Adequada' }; if (d <= 2) return { id: 'perigosa', nome: 'Perigosa' }; return { id: 'mortal', nome: 'Mortal' }; }
 export function lerPagina(S, id) { const C = S.campanha; if (!C.lore.includes(id) && PAGINAS.find((p) => p.id === id)) { C.lore.push(id); return PAGINAS.find((p) => p.id === id); } return null; }
 // Executa um passo do "relógio" da campanha: ativa quests liberadas, avança passos cumpridos e entrega recompensas. Retorna eventos para a UI.
 export function avaliar(S, h) {

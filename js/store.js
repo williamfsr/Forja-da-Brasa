@@ -6,6 +6,9 @@ import * as R from './rules.js';
 import { apPadrao } from './cosmeticos.js';
 import { precoVenda, COMERCIANTES, NOMES_NEG, nivelNegociacao, modCompra, caixaMax, vendaLoja } from './economia.js';
 import * as Camp from './campanha.js';
+import * as Rc from './recrutas.js';
+import * as C5 from './classes.js';
+import { recursosDescansoCurto } from './srd.js';
 
 export const KEY = 'forja.save.v1';
 export const fila = []; // popups a exibir (recompensas, level-ups...)
@@ -37,7 +40,8 @@ export function estadoInicial({ nome = 'Herói', cls = 'guerreiro', sexo = 'M', 
     timers: {}, relatorio: null, run: null, log: [], inicio: hoje(),
     rastro: [], glos: { mon: {}, it: {}, lug: {} }, com: {},
   };
-  const max = recursosMax(cls, 1); s.recursosMax = max; s.recursos = JSON.parse(JSON.stringify(max));
+  s.mig14 = true; s.mig21 = true; s.heroi.esc = {}; s.heroi.asiEsc = {}; s.heroi.mag = { truques: [], prep: [], livro: [] }; C5.autoEscolhas(s.heroi); s.heroi.pend = [1];
+  const max = recMaxDe(s); s.recursosMax = max; s.recursos = JSON.parse(JSON.stringify(max));
   s.diario.missoes = R.gerarMissoes(s, s.diario.data); s.diario.evento = R.gerarEvento(s, s.diario.data);
   return s;
 }
@@ -50,7 +54,26 @@ function migrar(s) {
   const base = estadoInicial({ cls: s.heroi.cls });
   const merge = (a, b) => { for (const k of Object.keys(b)) { if (a[k] === undefined) a[k] = b[k]; else if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') merge(a[k], b[k]); } return a; };
   if (!s.mig5) { if (s.npcs && s.npcs.safira && !s.npcs.ordalia) { s.npcs.ordalia = s.npcs.safira; delete s.npcs.safira; } s.mig5 = true; } // v5: a leitora de cartas virou Ordália
-  merge(s, base); semearGlos(s); return s;
+  const v14 = !s.mig14; if (v14) { for (const k of ['esc', 'asiEsc', 'mag', 'pend']) delete base.heroi[k]; }
+  merge(s, base); semearGlos(s);
+  if (v14) { const h = s.heroi; h.esc ||= {}; h.asiEsc ||= {}; h.mag ||= { truques: [], prep: [], livro: [] }; try { h._atr = R.atributos(s); } catch (e) { /* */ } C5.autoEscolhas(h); delete h._atr; h.pend = []; s.mig14 = true; fila.push({ tipo: 'v14' }); try { s.recursosMax = recMaxDe(s); for (const [k, v] of Object.entries(s.recursosMax.cont)) if (s.recursos.cont[k] == null) s.recursos.cont[k] = v; s.recursosMax.slots.forEach((n, i) => { if (s.recursos.slots[i] == null) s.recursos.slots[i] = n; }); } catch (e) { /* */ } }
+  if (!s.mig21) { const h = s.heroi; const Lv = Math.max(1, Math.min(20, h.nivel || 1)); const a = R.xpParaNivelV20(Lv), b = R.xpParaNivelV20(Lv + 1); const f = Lv >= 20 ? 0 : Math.max(0, Math.min(0.99, ((h.xp || 0) - a) / Math.max(1, b - a))); h.xp = Lv >= 20 ? R.xpParaNivel(20) : Math.round(R.xpParaNivel(Lv) + f * (R.xpParaNivel(Lv + 1) - R.xpParaNivel(Lv))); s.mig21 = true; } // v21: XP do SRD sem perder nível
+  return s;
+}
+// recursos máximos do dia com os modificadores e escolhas atuais do herói
+export function recMaxDe(s = S) { let M = {}; try { M = R.derivar(s).M; } catch (e) { /* estado incompleto */ } return recursosMax(s.heroi.cls, s.heroi.nivel, M, s.heroi.esc || {}); }
+// Astúcia Mágica (Bruxo 2): recupera metade dos espaços de pacto, 1×/dia (Mestre Místico, 20: todos)
+export function astuciaMagica() {
+  const c = S.recursos.cont; if (!(c.astucia > 0)) return { erro: 'Astúcia Mágica já usada hoje.' }; c.astucia--; const mx = S.recursosMax.slots; const n = mx.length; if (!n) return { erro: 'Sem espaços de pacto.' };
+  const tot = mx[n - 1]; const ganho = S.heroi.nivel >= 20 ? tot : Math.ceil(tot / 2); S.recursos.slots[n - 1] = Math.min(tot, (S.recursos.slots[n - 1] || 0) + ganho); salvaEmite(); return { ok: true, n: ganho };
+}
+// Descanso curto (até 2 por dia): recupera o que o SRD devolve num descanso curto e cura com Dados de Vida
+export function descansoCurto() {
+  const d = S.diario; d.curtos = d.curtos || 0; if (d.curtos >= 2) return { erro: 'Você já fez os dois descansos curtos de hoje.' };
+  const h = S.heroi, D = R.derivar(S); d.curtos++;
+  const dados = Math.max(1, Math.ceil(h.nivel / 2)); const cura = Math.max(0, Math.min(D.hpMax - (h.hp ?? D.hpMax), dados * (CLASSES[h.cls].dado / 2 + 1 + D.M.CON)));
+  h.hp = Math.min(D.hpMax, (h.hp ?? D.hpMax) + cura); recursosDescansoCurto(h.cls, h.nivel, S.recursos, S.recursosMax);
+  salvaEmite(); return { ok: true, cura, resto: 2 - d.curtos };
 }
 // Maré efetiva: o Selo da Aurora (Safira) silencia a Inércia por alguns dias sem mexer no valor real
 export const inerciaEf = (s = S) => { const H = s && s.historia; if (!H) return 0; return H.selo && hoje() <= H.selo.ate ? 0 : H.inercia; };
@@ -61,7 +84,7 @@ export function snapshot() { ultimoSnap = JSON.stringify(S); }
 export function podeDesfazer() { return !!ultimoSnap; }
 export function desfazer() { if (!ultimoSnap) return false; S = JSON.parse(ultimoSnap); ultimoSnap = null; salvar(); bus.emit('mudou'); return true; }
 let avaliandoCamp = false;
-const salvaEmite = () => {
+export const salvaEmite = () => {
   if (!avaliandoCamp && S && S.campanha) { avaliandoCamp = true; try { anunciarLote(Camp.avaliar(S, ganchosCamp)); } finally { avaliandoCamp = false; } }
   salvar(); bus.emit('mudou');
 };
@@ -111,6 +134,8 @@ export function eventoAtual() { const e = S.diario.evento; return e ? { ...R.eve
 function modEvento(chave) { const e = eventoAtual(); if (!e || !e.mod || e.estado.feito === 'falhou') return 1; return e.mod[chave] || 1; }
 export function multSequencia() { return 1 + Math.min(0.5, (S.sequencia.atual || 0) * 0.02); }
 function multProva() { const hojeS = hoje(); return S.provas.some((p) => { const d = R.difDias(hojeS, p.data); return d >= 0 && d <= 14; }) ? 1.1 : 1; }
+// v21: XP no padrão do SRD — cada atividade vale uma fração de um "encontro médio" do nível (um dia cheio ≈ 1,5 encontro)
+export function escalaXp(L = S.heroi.nivel) { return R.ENCONTRO_MEDIO[Math.min(20, Math.max(1, L))] / 133; }
 function multGeral() { return multSequencia() * (S.sequencia.voltaBonus > 0 ? 1.25 : 1) * modEvento('xp'); }
 
 // ---------- XP e níveis ----------
@@ -118,22 +143,26 @@ function multGeral() { return multSequencia() * (S.sequencia.voltaBonus > 0 ? 1.
 const ORIGENS_SEM_XP = new Set(['chefe', 'masmorra', 'combate', 'evento', 'historia']);
 export function ganharXp(base, origem, { mod = 1, semMult = false } = {}) {
   if (base <= 0 || ORIGENS_SEM_XP.has(origem)) return 0;
-  const antes = S.heroi.nivel; const total = Math.round(base * mod * (semMult ? 1 : multGeral()));
+  const antes = S.heroi.nivel; let total = Math.round(base * mod * (semMult ? 1 : multGeral()) * escalaXp());
+  // v21: teto diário (≈3 encontros médios); depois de 2, rende só 25%
+  const U = R.ENCONTRO_MEDIO[Math.min(20, S.heroi.nivel)], feito = dia().xp || 0; if (feito + total > 2 * U) { const cheio = Math.max(0, 2 * U - feito); total = Math.round(cheio + (total - cheio) * 0.25); } total = Math.max(0, Math.min(total, 3 * U - feito));
+  if (total <= 0) return 0;
   S.heroi.xp += total; dia().xp += total; bus.emit('xp', { n: total, origem });
   const novo = R.nivelPorXp(S.heroi.xp);
   if (novo > antes) subirNivel(antes, novo);
-  else if (novo >= R.NIVEL_MAX) { const rank = Math.floor((S.heroi.xp - R.xpParaNivel(R.NIVEL_MAX)) / 3000); if (rank > S.stats.paragon) { S.stats.paragon = rank; pop({ tipo: 'texto', titulo: `Rank Lendário ${rank}!`, txt: 'Seu PV máximo aumenta em +1 permanentemente.', cor: '#ffd23f' }); } }
+  else if (novo >= R.NIVEL_MAX) { const rank = Math.floor((S.heroi.xp - R.xpParaNivel(R.NIVEL_MAX)) / 20000); if (rank > S.stats.paragon) { S.stats.paragon = rank; pop({ tipo: 'texto', titulo: `Rank Lendário ${rank}!`, txt: 'Seu PV máximo aumenta em +1 permanentemente.', cor: '#ffd23f' }); } }
   return total;
 }
 function subirNivel(de, para) {
-  const cls = CLASSES[S.heroi.cls]; S.heroi.nivel = para;
-  const novoMax = recursosMax(S.heroi.cls, para), velho = S.recursosMax;
-  S.recursos.slots = novoMax.slots.map((n, i) => (S.recursos.slots[i] || 0) + Math.max(0, n - (velho.slots[i] || 0)));
+  S.heroi.nivel = para; const h = S.heroi;
+  try { h._atr = R.atributos(S); } catch (e) { /* */ } C5.autoEscolhas(h); delete h._atr; // pré-preenche; o painel de nível deixa trocar
+  const novoMax = recMaxDe(S), velho = S.recursosMax;
+  S.recursos.slots = h.cls === 'bruxo' ? novoMax.slots.slice() : novoMax.slots.map((n, i) => Math.min(n, (S.recursos.slots[i] || 0) + Math.max(0, n - (velho.slots[i] || 0))));
   for (const k of Object.keys(novoMax.cont)) S.recursos.cont[k] = (S.recursos.cont[k] || 0) + Math.max(0, novoMax.cont[k] - (velho.cont[k] || 0));
   S.recursosMax = novoMax; const d = R.derivar(S); S.heroi.hp = d.hpMax;
-  const novos = cls.feats.filter(([n]) => n > de && n <= para);
-  const cap = CAPITULOS[Math.min(para, 20) - 1]; const ato = ATOS.find((a) => a.n === (cap ? cap.ato : 5));
-  pop({ tipo: 'nivel', de, para, novos, cap: para <= 20 ? cap : null, hp: d.hpMax });
+  h.pend = [...new Set([...(h.pend || []), ...Array.from({ length: para - de }, (_, i) => de + 1 + i)])];
+  const cap = CAPITULOS[Math.min(para, 20) - 1];
+  pop({ tipo: 'nivel', de, para, novos: [], cap: para <= 20 ? cap : null, hp: d.hpMax, painel: true });
   logar(`Nível ${para}!`); verificarConquistas();
 }
 
@@ -179,18 +208,18 @@ export function registrarSerie(liftId, carga, reps) {
   const antes = t.best.e1; const tierAntes = antes > 0 ? R.infoTier(liftId, antes, S.heroi.sexo, peso).tier : -1;
   const nSet = (D.liftSets[liftId] || 0) + 1; const dentro = nSet <= 6;
   const res = { liftId, e1, ef, xp: 0, base: 0, prXp: 0, pr: null, baseline: false, tierUp: null, limite: !dentro, aquec: false };
-  if (antes <= 0) { res.baseline = true; res.base = 60; t.best = { e1, w: carga, r: reps, data: hoje() }; }
+  if (antes <= 0) { res.baseline = true; res.base = 20; res.dif = R.DIF_SERIE[2]; t.best = { e1, w: carga, r: reps, data: hoje() }; }
   else {
     const I = e1 / antes;
-    if (I < 0.5) res.aquec = true; else res.base = dentro ? Math.round(6 + 14 * Math.pow(Math.min(1, I), 3)) : 0;
-    if (e1 > antes * 1.005) { res.pr = { de: antes, para: e1, delta: e1 - antes, w: carga, r: reps }; res.prXp = 120 + Math.min(400, Math.round((e1 - antes) * 6)); t.best = { e1, w: carga, r: reps, data: hoje() }; S.stats.prs++; D.prs++; }
+    const dif = R.difDeIntensidade(I); res.dif = dif; if (dif.id === 'aquec') res.aquec = true; else res.base = dentro ? dif.base : 0;
+    if (e1 > antes * 1.005) { res.pr = { de: antes, para: e1, delta: e1 - antes, w: carga, r: reps }; res.prXp = 30 + Math.min(60, Math.round((e1 - antes) * 2)); t.best = { e1, w: carga, r: reps, data: hoje() }; S.stats.prs++; D.prs++; }
   }
   D.series++; D.liftSets[liftId] = nSet; D.grupoSets[L.grupo] = (D.grupoSets[L.grupo] || 0) + 1; S.stats.series++; t.sets++;
   marcarAtivo();
   const mTreino = modEvento('treinoXp');
   res.xp += ganharXp(res.base, 'treino', { mod: mTreino }); if (res.prXp) res.xp += ganharXp(res.prXp, 'pr', { mod: modEvento('prXp') });
   const tierDepois = R.infoTier(liftId, t.best.e1, S.heroi.sexo, peso).tier;
-  if (tierAntes >= 0 && tierDepois > tierAntes) { res.tierUp = { de: tierAntes, para: tierDepois }; const b = 150 + 100 * tierDepois; res.xp += ganharXp(b, 'tier', { semMult: true }); }
+  if (tierAntes >= 0 && tierDepois > tierAntes) { res.tierUp = { de: tierAntes, para: tierDepois }; const b = 60 + 30 * tierDepois; res.xp += ganharXp(b, 'tier', { semMult: true }); }
   if (res.baseline) S.heroi.hp = S.heroi.hp ?? der().hpMax;
   const tc = { 6: 1, 12: 1 }; if (tc[D.series] && D.toch.lift < 2) { D.toch.lift++; S.heroi.tochas = Math.min(15, S.heroi.tochas + 1); res.tocha = true; }
   S.stats.tiers = R.tiersPorGrupo(S);
@@ -198,6 +227,17 @@ export function registrarSerie(liftId, carga, reps) {
   if (res.tierUp) { pop({ tipo: 'tier', liftId, de: res.tierUp.de, para: res.tierUp.para }); darBau(9, 'tier'); }
   logar(`${L.nome}: ${carga}kg × ${reps}${res.pr ? ' — PR!' : ''}`);
   depoisDeAcao(); return res;
+}
+// v21: prévia de uma série antes de salvar — classe de dificuldade, XP e cargas de referência
+export function previaSerie(liftId, carga, reps) {
+  const L = LIFTS[liftId]; if (!L) return null; carga = Math.max(0, +carga || 0); reps = Math.round(+reps || 0); const peso = S.heroi.peso; const t = S.treino[liftId]; const best = t && t.best ? t.best.e1 : 0;
+  const nSet = ((dia().liftSets || {})[liftId] || 0) + 1; const ref = (r) => (best > 0 ? R.DIF_SERIE.slice(1).map((d) => ({ ...d, kg: Math.max(0, Math.round(R.cargaPara(best * d.min, r) * 2) / 2 - (liftId === 'barra_fixa' ? peso : 0)) })) : null);
+  const out = { best, nSet, ref: ref(reps >= 1 ? reps : 8), reps: reps >= 1 ? reps : 8 };
+  if (!(reps >= 1) || (carga <= 0 && liftId !== 'barra_fixa')) return out;
+  const e1 = R.e1rm(R.cargaEfetiva(liftId, carga, peso), reps); let base, dif, pr = false;
+  if (best <= 0) { base = 20; dif = R.DIF_SERIE[2]; } else { const I = e1 / best; dif = R.difDeIntensidade(I); base = nSet <= 6 ? dif.base : 0; if (e1 > best * 1.005) { pr = true; base += 30 + Math.min(60, Math.round((e1 - best) * 2)); } }
+  let xp = Math.round(base * modEvento('treinoXp') * multGeral() * escalaXp()); const U = R.ENCONTRO_MEDIO[Math.min(20, S.heroi.nivel)], feito = dia().xp || 0; if (feito + xp > 2 * U) { const c = Math.max(0, 2 * U - feito); xp = Math.round(c + (xp - c) * 0.25); } xp = Math.max(0, Math.min(xp, 3 * U - feito));
+  return { ...out, e1, dif, xp, pr, alemDoLimite: nSet > 6 };
 }
 export function registrarSerieExtra(nome, carga, reps) {
   snapshot(); nome = String(nome || '').trim().slice(0, 40); if (!nome) return { erro: 'Dê um nome ao exercício.' };
@@ -326,7 +366,7 @@ export function virarDia() {
   }
   // novo dia: descanso longo
   const f = ultimaFaixa || R.faixaNutricao(0, S.heroi.kcalAlvo, 0); rel.faixa = f;
-  const novoMax = recursosMax(S.heroi.cls, S.heroi.nivel); S.recursosMax = novoMax; S.recursos = recursosComFator(novoMax, f.f);
+  const novoMax = recMaxDe(S); S.recursosMax = novoMax; S.recursos = recursosComFator(novoMax, f.f);
   S.heroi.exaustao = R.clamp((S.heroi.exaustao || 0) + (f.exaust || 0), 0, 5); S.heroi.sono = !!f.sono;
   if (f.id === 'banquete') { S.heroi.insp = Math.min(1, (S.heroi.insp || 0) + 1); S.heroi.tochas = Math.min(15, S.heroi.tochas + 1); S.stats.banquetes++; }
   if (S.sequencia.voltaBonus > 0) S.sequencia.voltaBonus--;
@@ -472,3 +512,18 @@ export function andarConcluido(andar, final) {
   const xp = ganharXp(10 + 2 * S.heroi.nivel + andar * 3, 'masmorra', { semMult: true }); S.stats.masmorras++;
   verificarConquistas(); salvaEmite(); return xp;
 }
+
+// ---------- v21: companheiros recrutados (contrato ou afinidade) ----------
+export function contratar(id) {
+  const d = Rc.RECRUTAS[id]; if (!d || d.tipo !== 'contrato') return { erro: 'Não está à venda.' }; const r = Rc.estado(S)[id] || {};
+  if (!r.ativo && Rc.vagas(S) <= 0) return { erro: `Seu grupo já tem ${Rc.LIMITE_GRUPO} companheiros.` };
+  const preco = Rc.precoContrato(id, S.heroi.nivel); if (S.heroi.ouro < preco) return { erro: `Faltam ${preco - S.heroi.ouro} de ouro (${preco} por ${Rc.DIAS_CONTRATO} dias).` };
+  snapshot(); S.heroi.ouro -= preco; const base = r.ativo && r.ate && r.ate >= hoje() ? r.ate : hoje(); Rc.estado(S)[id] = { ativo: true, ate: Rc.somarDias(base, Rc.DIAS_CONTRATO), desde: r.desde || hoje() };
+  logar(`Contrato: ${d.nome} (${preco} ouro)`); salvaEmite(); return { ok: true, preco };
+}
+export function recrutarAfinidade(id, afin) {
+  const d = Rc.RECRUTAS[id]; const p = Rc.podeVirPorAfinidade(S, id, afin); if (!p.ok) return { erro: p.falta || 'Não quer ir.' }; if (Rc.vagas(S) <= 0) return { erro: `Seu grupo já tem ${Rc.LIMITE_GRUPO} companheiros.` };
+  snapshot(); Rc.estado(S)[id] = { ativo: true, desde: hoje() }; logar(`${d.nome} se junta ao grupo.`); salvaEmite(); return { ok: true };
+}
+export function dispensar(id) { const r = Rc.estado(S)[id]; if (!r) return; snapshot(); r.ativo = false; salvaEmite(); }
+export function vencerContratos() { const out = Rc.vencer(S, hoje()); if (out.length) { for (const id of out) pop({ tipo: 'texto', titulo: 'Contrato encerrado', txt: `${Rc.RECRUTAS[id].nome} pegou as coisas e foi embora. "Sem pagamento, sem estrada."`, cor: '#c8a060' }); salvaEmite(); } return out; }

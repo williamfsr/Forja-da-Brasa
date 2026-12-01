@@ -1,6 +1,6 @@
 // Maestrias de arma — SRD 5.2.1 (CC-BY-4.0, https://www.dndbeyond.com/srd). Nomes em pt-BR conforme o módulo dnd5e-pt-br.
 // Guerreiro, Bárbaro, Ladino e Paladino ganham a maestria da arma equipada; as demais classes não.
-export const CLASSES_MAESTRIA = ['guerreiro', 'barbaro', 'ladino', 'paladino'];
+export const CLASSES_MAESTRIA = ['guerreiro', 'barbaro', 'ladino', 'paladino', 'patrulheiro'];
 export const MAESTRIAS = {
   cleave: { nome: 'Fender', desc: 'Ao acertar um ataque corpo a corpo, faz um ataque extra contra outra criatura adjacente ao alvo (sem modificador de atributo no dano). 1×/turno.' },
   graze: { nome: 'Esfolar', desc: 'Se errar o ataque, o alvo ainda sofre dano igual ao seu modificador de atributo.' },
