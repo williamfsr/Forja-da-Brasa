@@ -1,0 +1,4 @@
+Assets in this directory are copyright of Caeora and may not be used for any purpose other than running the dnd5e game system within the Foundry Virtual Tabletop software.
+
+
+Nota do projeto Forja da Brasa: o autor do jogo informou ter obtido licença da Caeora para usar estes tokens neste projeto.
