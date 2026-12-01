@@ -14,8 +14,9 @@ INCLUIR.forEach((n) => anda(join(raiz, n)));
 const imagens = []; { const an = (p) => { const s = statSync(p); if (s.isDirectory()) readdirSync(p).sort().forEach((n) => an(join(p, n))); else if (/\.(webp|png|txt)$/.test(p)) imagens.push('./' + relative(raiz, p).split('\\').join('/')); }; an(join(raiz, 'assets')); }
 const h = createHash('sha1'); lista.forEach((f) => { h.update(f); h.update(readFileSync(join(raiz, f))); });
 const versao = h.digest('hex').slice(0, 10);
+const hi = createHash('sha1'); imagens.forEach((f) => { const st = statSync(join(raiz, f.slice(2))); hi.update(f + ':' + st.size + ':' + Math.round(st.mtimeMs)); }); const versaoImg = hi.digest('hex').slice(0, 10);
 const arquivos = ['./', ...lista.map((f) => './' + f)];
-const sw = readFileSync(join(raiz, 'tools', 'sw.template.js'), 'utf8').replace('__VERSAO__', versao).replace('__ARQUIVOS__', JSON.stringify(arquivos, null, 2)).replace('__IMAGENS__', JSON.stringify(imagens));
+const sw = readFileSync(join(raiz, 'tools', 'sw.template.js'), 'utf8').replace('__VERSAO__', versao).replace('__VERSAO_IMG__', versaoImg).replace('__ARQUIVOS__', JSON.stringify(arquivos, null, 2)).replace('__IMAGENS__', JSON.stringify(imagens));
 const i = process.argv.indexOf('--out');
 if (i > 0) {
   const out = join(raiz, process.argv[i + 1]); rmSync(out, { recursive: true, force: true });
