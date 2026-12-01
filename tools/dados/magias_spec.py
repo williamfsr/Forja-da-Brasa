@@ -112,3 +112,27 @@ SPEC = {
  'Time Stop': B('tempo_parado', 'self', acoes=3, tmp1=1), 'True Polymorph': B('forma_perfeita', 'toque', tmpHp=80, atq=4, dano=8, res=['fis']), 'True Resurrection': dict(tipo='revive', geo=REV, hpF=1),
  'Wish': dict(tipo='desejo', geo=G['self'], ex='desejo'),
 }
+# ---------------- listas de Bardo, Druida e Patrulheiro (v14) ----------------
+SPEC.update({
+ 'Druidcraft': FL('Um broto se abre na sua mão e o vento muda de direção.'),
+ 'Shillelagh': B('shillelagh', 'self', armaMag={'dado': '1d8', 'atrConj': 1, 'escala': 1, 'tipo': 'fis'}, bonus=1),
+ 'Animal Friendship': C('pacificado', 'SAB', 8, so='fera'),
+ 'Faerie Fire': C('luzfada', 'DES', 10, C2(1)),
+ 'Goodberry': dict(tipo='cura', dado='10', fixo=1, geo=G['toque']),
+ "Hunter's Mark": C('marcado', None, 99, G['p8'], bonus=1, marca='1d6'),
+ 'Speak with Animals': X('social', 1), 'Animal Messenger': FL('Um pássaro leva seu recado ao longe.'),
+ 'Barkskin': B('casca', 'toque', ca=2, bonus=1),
+ 'Flame Blade': B('lamina_chamas', 'self', armaMag={'dado': '3d6', 'atrConj': 1, 'tipo': 'fogo'}, bonus=1),
+ 'Heat Metal': dict(tipo='salva', atr='CON', dado='2d8', up='1d8', dano='fogo', metade=False, cond='enfraquecido', condDur=2, geo=G['p6']),
+ 'Locate Animals or Plants': X('revela_mon', 6), 'Pass without Trace': X('social', 1),
+ 'Spike Growth': C('lento', None, 10, C2(4, 8), dano='2d4', danoT='fis'),
+ 'Conjure Animals': I('s_wolf', 2, dur=None, geo={'f': 'ponto', 'alc': 5}, mais=1),
+ 'Plant Growth': C('lento', None, 10, C2(5, 8)), 'Speak with Plants': X('social', 1),
+ 'Compulsion': C('confuso', 'SAB', 3, C2(3, 6)),
+ 'Conjure Woodland Beings': I('s_satyr', 2, dur=None, geo={'f': 'ponto', 'alc': 5}, mais=1),
+ 'Giant Insect': I('s_giant_spider', 1, dur=None, geo={'f': 'ponto', 'alc': 5}),
+ 'Antilife Shell': B('casca_antivida', 'self', desvContra=1),
+ 'Awaken': FL('Uma árvore abre os olhos e lhe deseja boa sorte.'), 'Commune with Nature': X('revela_bau', 12),
+ 'Reincarnate': dict(tipo='revive', geo=REV, hpF=1), 'Tree Stride': T(10, los=False), 'Transport via Plants': X('viajar'), 'Wind Walk': X('viajar'),
+ 'Animal Shapes': B('formas_animais', 'aliados', tmpHp=20, atq=1, dano=2),
+})

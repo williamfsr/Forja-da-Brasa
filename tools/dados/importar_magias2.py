@@ -10,7 +10,7 @@ tr = json.load(open(f'{PT}/dnd5e.spells.json'))['entries']
 def limpa(h):
     h = re.sub(r'\[\[/[a-z]+ ([^\]]+)\]\]\{([^}]*)\}', r'\2', h or ''); h = re.sub(r'\[\[/[a-z]+ ([^\]]+)\]\]', r'\1', h); h = re.sub(r'@\w+\[[^\]]*\]\{([^}]*)\}', r'\1', h); h = re.sub(r'@\w+\[([^\]]*)\]', r'\1', h)
     h = re.sub(r'<[^>]+>', ' ', h); h = re.sub(r'&[a-z]+;', ' ', h); return re.sub(r'\s+', ' ', h).strip()
-CL = {'Wizard Spells': 'mago', 'Sorcerer Spells': 'mago', 'Warlock Spells': 'mago', 'Cleric Spells': 'clerigo', 'Paladin Spells': 'paladino'}
+CL = {'Wizard Spells': 'mago', 'Sorcerer Spells': 'feiticeiro', 'Warlock Spells': 'bruxo', 'Cleric Spells': 'clerigo', 'Paladin Spells': 'paladino', 'Bard Spells': 'bardo', 'Druid Spells': 'druida', 'Ranger Spells': 'patrulheiro'}
 rules = yaml.safe_load(open(f'{SRC}/rules/chapter-10-spellcasting.yml')); listas = {}
 for p in rules['pages']:
     c = CL.get(p['name'])

@@ -10,7 +10,7 @@ def limpa(h):
 JA = {'Fire Bolt', 'Ray of Frost', 'Sacred Flame', 'Magic Missile', 'Burning Hands', 'Sleep', 'Scorching Ray', 'Acid Arrow', "Melf's Acid Arrow", 'Fireball', 'Lightning Bolt', 'Ice Storm', 'Blight', 'Cone of Cold', 'Cloudkill', 'Chain Lightning', 'Disintegrate', 'Finger of Death', 'Sunburst', 'Meteor Swarm', 'Power Word Kill', 'Charm Person', 'Calm Emotions', 'Fear', 'Dominate Person', 'Cure Wounds', 'Healing Word', 'Guiding Bolt', 'Bless', 'Inflict Wounds', 'Divine Favor', 'Spiritual Weapon', 'Spirit Guardians', 'Flame Strike', 'Mass Cure Wounds', 'Heal', 'Sunbeam', 'Fire Storm', 'Mass Heal'}
 DT = {'fire': 'fogo', 'cold': 'gelo', 'lightning': 'elétrico', 'thunder': 'trovão', 'acid': 'ácido', 'poison': 'veneno', 'necrotic': 'necrótico', 'radiant': 'radiante', 'force': 'força', 'psychic': 'psíquico', 'bludgeoning': 'fis', 'piercing': 'fis', 'slashing': 'fis'}
 ATR = {'str': 'FOR', 'dex': 'DES', 'con': 'CON', 'int': 'INT', 'wis': 'SAB', 'cha': 'CAR'}
-CL = {'Wizard Spells': 'mago', 'Sorcerer Spells': 'mago', 'Warlock Spells': 'mago', 'Cleric Spells': 'clerigo', 'Paladin Spells': 'paladino'}
+CL = {'Wizard Spells': 'mago', 'Sorcerer Spells': 'feiticeiro', 'Warlock Spells': 'bruxo', 'Cleric Spells': 'clerigo', 'Paladin Spells': 'paladino', 'Bard Spells': 'bardo', 'Druid Spells': 'druida', 'Ranger Spells': 'patrulheiro'}
 rules = yaml.safe_load(open(f'{SRC}/rules/chapter-10-spellcasting.yml'))
 listas = {}  # _id -> set(classes)
 for p in rules['pages']:
